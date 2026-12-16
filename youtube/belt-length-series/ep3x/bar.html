@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<!-- Top bar for the mid-series break clip (between EP3 and EP4): series name + 3/7 progress. -->
+<style>
+@font-face { font-family: K; font-weight: 700; src: url(../engine/fonts/Kanit-Bold.ttf); }
+@font-face { font-family: K; font-weight: 800; src: url(../engine/fonts/Kanit-ExtraBold.ttf); }
+html, body { margin: 0; width: 720px; height: 1280px; background: transparent; font-family: K; }
+.top { position: absolute; left: 30px; right: 30px; top: 40px; display: flex; align-items: center; gap: 12px; }
+.badge { background: #ffd400; color: #0a1a44; font-weight: 800; font-size: 28px; padding: 2px 16px; border-radius: 12px; box-shadow: 0 4px 0 #b38f00; }
+.ser { background: rgba(10,26,68,.85); color: #fff; font-weight: 700; font-size: 24px; padding: 3px 14px; border-radius: 10px; }
+.prog { position: absolute; left: 30px; right: 30px; top: 100px; display: flex; gap: 6px; }
+.prog div { flex: 1; height: 30px; border-radius: 8px; background: rgba(10,26,68,.75); border: 2px solid rgba(255,255,255,.6);
+  color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.prog div.on { background: #7dff9a; border-color: #7dff9a; color: #04310f; }
+</style></head>
+<body>
+  <div class="top"><span class="badge">พักครึ่งทาง</span><span class="ser">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+  <div class="prog"><div class="on">EP1</div><div class="on">EP2</div><div class="on">EP3</div><div>EP4</div><div>EP5</div><div>EP6</div><div>EP7</div></div>
+</body></html>
