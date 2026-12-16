@@ -4,7 +4,7 @@
 //   timing   scene/line/subtitle times -> work/timing.json + <ep>/timing.js
 //   stills   preview stills -> work/stills (times: STILLS="5 12 30")
 //   frames   render JPEG frames (24 fps, 1080x1920) -> work/frames
-//   hook     transparent hook overlay PNG from <ep>/hook.html -> work/hook.png
+//   hook     transparent overlays: <ep>/hook.html -> work/hook.png (0.15-3.7 s), <ep>/title.html -> work/title.png (4 s to end)
 //   audio    music bed + SFX + voice -> work/bed.wav, work/voice.wav
 //   body     frames + audio -> work/body.mp4 (-16 LUFS)
 //   compose  OPENING=<host clip> -> <ep>/../EPn_final.mp4  (hook overlay if work/hook.png exists)
@@ -103,7 +103,10 @@ const steps = {
   tts, timing,
   stills: () => run('node', [path.join(ENGINE, 'render.js'), EP, 'stills', path.join(WORK, 'stills'), ...(process.env.STILLS || '1 5 10').split(' ')]),
   frames: () => { fs.rmSync(path.join(WORK, 'frames'), { recursive: true, force: true }); run('node', [path.join(ENGINE, 'render.js'), EP, 'frames', path.join(WORK, 'frames'), String(total()), '4']); },
-  hook: () => run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, 'hook.png')]),
+  hook: () => {
+    run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, 'hook.png'), 'hook.html']);
+    if (fs.existsSync(path.join(EP, 'title.html'))) run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, 'title.png'), 'title.html']);
+  },
   audio: () => run('python3', [path.join(ENGINE, 'music.py'), path.join(WORK, 'timing.json'), path.join(WORK, 'bed.wav'), path.join(WORK, 'voice.wav')]),
   body: () => run('ffmpeg', ['-v', 'error', '-y', '-framerate', '24', '-i', path.join(WORK, 'frames', '%05d.jpg'),
     '-i', path.join(WORK, 'voice.wav'), '-i', path.join(WORK, 'bed.wav'), '-filter_complex',
@@ -112,21 +115,22 @@ const steps = {
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', path.join(WORK, 'body.mp4')]),
   compose: () => {
     const op = process.env.OPENING; if (!op) throw new Error('set OPENING=<host clip>');
-    const od = dur(op), hook = path.join(WORK, 'hook.png'), hasHook = fs.existsSync(hook);
-    const out = path.join(EP, '..', `${S.name}_final.mp4`);
-    const off = (od - 0.35).toFixed(3);
-    const fc = [
-      `[0:v]scale=1080:1920:flags=lanczos,fps=24,setsar=1,format=yuv420p[op]`,
-      hasHook ? `[2:v]format=rgba,trim=duration=${od},fade=t=in:st=0.15:d=0.25:alpha=1,fade=t=out:st=3.4:d=0.3:alpha=1[hk];[op][hk]overlay=0:0:shortest=1,format=yuv420p,trim=duration=${od},setpts=PTS-STARTPTS[v0]`
-              : `[op]trim=duration=${od},setpts=PTS-STARTPTS[v0]`,
+    const od = dur(op), out = path.join(EP, '..', `${S.name}_final.mp4`), off = (od - 0.35).toFixed(3);
+    const ov = [['hook.png', 0.15, 3.4], ['title.png', 4.0, null]].filter(([f]) => fs.existsSync(path.join(WORK, f)));
+    const args = ['-v', 'error', '-y', '-i', op, '-i', path.join(WORK, 'body.mp4')];
+    const fc = [`[0:v]scale=1080:1920:flags=lanczos,fps=24,setsar=1,format=yuv420p,trim=duration=${od},setpts=PTS-STARTPTS[op0]`];
+    ov.forEach(([f, tin, tout], i) => {
+      args.push('-loop', '1', '-t', String(od), '-i', path.join(WORK, f));
+      const fades = `fade=t=in:st=${tin}:d=0.3:alpha=1` + (tout ? `,fade=t=out:st=${tout}:d=0.3:alpha=1` : '');
+      fc.push(`[${i + 2}:v]format=rgba,fps=24,${fades}[ov${i}]`, `[op${i}][ov${i}]overlay=0:0:shortest=1,format=yuv420p[op${i + 1}]`);
+    });
+    fc.push(`[op${ov.length}]setpts=PTS-STARTPTS[v0]`,
       `[1:v]fps=24,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v1]`,
       `[v0][v1]xfade=transition=slideup:duration=0.35:offset=${off}[v]`,
       `[0:a]atrim=duration=${od},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[a0]`,
       `[1:a]aformat=sample_rates=48000:channel_layouts=stereo[a1]`,
-      `[a0][a1]acrossfade=d=0.35[a]`].join(';');
-    const args = ['-v', 'error', '-y', '-i', op, '-i', path.join(WORK, 'body.mp4')];
-    if (hasHook) args.push('-loop', '1', '-i', hook);
-    run('ffmpeg', [...args, '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
+      `[a0][a1]acrossfade=d=0.35[a]`);
+    run('ffmpeg', [...args, '-filter_complex', fc.join(';'), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
     console.log('wrote', out);
   },

@@ -1,7 +1,7 @@
 // Render <episodeDir>/scene.html (or hook.html) with Chromium.
 // Usage: node render.js <epDir> frames <outDir> <durationSec> [workers]
 //        node render.js <epDir> stills <outDir> t1 t2 ...
-//        node render.js <epDir> hook <outPng>
+//        node render.js <epDir> hook <outPng> [page.html]
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -43,7 +43,7 @@ async function openPage(browser, file) {
   } else if (mode === 'hook') {
     const ctx = await browser.newContext({ viewport: { width: 720, height: 1280 }, deviceScaleFactor: 1.5 });
     const page = await ctx.newPage();
-    await page.goto('file://' + path.join(path.resolve(ep), 'hook.html'));
+    await page.goto('file://' + path.join(path.resolve(ep), rest[0] || 'hook.html'));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
     await page.screenshot({ path: out, omitBackground: true });
