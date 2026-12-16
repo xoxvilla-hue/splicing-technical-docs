@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../engine/base.css">
+<style>
+.note { position: absolute; left: 30px; width: 585px; font-size: 22px; font-weight: 600; color: #8fa3cc; text-align: center; }
+.ck { position: absolute; left: 30px; width: 585px; height: 76px; display: flex; align-items: center; gap: 14px; background: rgba(10,30,80,.8); border: 2px solid rgba(120,170,255,.35); border-radius: 14px; padding: 0 14px; }
+.ck .bx { flex: none; width: 46px; height: 46px; border-radius: 10px; border: 3px solid #7dff9a; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; color: #04310f; }
+.ck .tx { font-size: 25px; font-weight: 700; line-height: 1.15; }
+.ck .ep { position: static; width: auto; height: auto; margin-left: auto; padding: 2px 10px; font-size: 19px; font-weight: 800; background: #ffd400; color: #0a1a44; border-radius: 8px; flex: none; }
+.big { position: absolute; left: 30px; width: 585px; text-align: center; font-weight: 800; }
+.xl-ico { position: absolute; left: 225px; top: 300px; width: 200px; height: 230px; }
+/* PO card */
+.po { position: absolute; left: 30px; width: 585px; top: 360px; background: #fff; color: #0a1a44; border-radius: 18px; padding: 18px 24px; box-shadow: 0 8px 0 #9db4e6; }
+.po .hd { font-size: 28px; font-weight: 800; border-bottom: 3px solid #0a1a44; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+.po .li { display: flex; justify-content: space-between; font-size: 28px; font-weight: 700; padding: 7px 0; border-bottom: 1px dashed #b9c8ea; }
+.po .li span:first-child { color: #43507a; font-weight: 600; }
+/* spreadsheet mock */
+.sh { position: absolute; left: 30px; width: 585px; top: 255px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 0 #9db4e6; font-size: 19px; color: #111; }
+.sh .bar { background: #1e7b34; color: #fff; font-weight: 800; font-size: 19px; padding: 6px 12px; }
+.sh table { width: 100%; border-collapse: collapse; }
+.sh td { border: 1px solid #c9d2e3; padding: 2px 8px; height: 28px; white-space: nowrap; }
+.sh td.v { text-align: right; width: 120px; font-weight: 700; }
+.sh td.u { width: 44px; color: #555; }
+.sh tr.sec td { background: #0a1a44; color: #fff; font-weight: 800; }
+.sh td.in { background: #fff4b3; }
+.sh td.out { background: #e3f2e6; }
+.sh td.ord { background: #ffd400; font-size: 26px; font-weight: 800; color: #0a1a44; }
+.tabs { position: absolute; left: 30px; width: 585px; top: 800px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs span { background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 8px; padding: 2px 10px; font-size: 19px; font-weight: 700; }
+.tabs span.on { background: #7dff9a; color: #04310f; border-color: #7dff9a; }
+.pass { position: absolute; left: 380px; top: 884px; background: #1e7b34; color: #fff; font-weight: 800; font-size: 24px; padding: 4px 14px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <!-- S1 -->
+  <div class="scene" id="s1">
+    <div class="title">ตอนสุดท้าย!</div>
+    <div class="sub">ก่อนกดสั่งสายพาน</div>
+    <div class="big" id="b1" style="top:300px;font-size:150px;color:#ffd400;line-height:1">7</div>
+    <div class="big" id="b2" style="top:470px;font-size:46px">ข้อต้องเช็ก</div>
+    <div class="hint" id="h1" style="position:absolute;left:30px;width:585px;top:620px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:#1e7b34;color:#fff;font-size:38px;font-weight:800;box-shadow:0 6px 0 #0d4a1d">📊 + แจกไฟล์ Excel คำนวณ</div>
+  </div>
+
+  <!-- S2: checklist -->
+  <div class="scene" id="s2">
+    <div class="title">Checklist 7 ข้อ</div>
+    <div class="ck" id="k0" style="top:262px"><span class="bx"></span><span class="tx">C = ศูนย์กลางเพลา ถึง ศูนย์กลางเพลา</span><span class="ep">EP2</span></div>
+    <div class="ck" id="k1" style="top:348px"><span class="bx"></span><span class="tx">D รวมยางหุ้ม = เส้นรอบวง ÷ π</span><span class="ep">EP2</span></div>
+    <div class="ck" id="k2" style="top:434px"><span class="bx"></span><span class="tx">คำนวณสูตรหลัก L</span><span class="ep">EP1</span></div>
+    <div class="ck" id="k3" style="top:520px"><span class="bx"></span><span class="tx">เส้นเก่า: หักส่วนยืด + เทียบสูตร</span><span class="ep">EP3</span></div>
+    <div class="ck" id="k4" style="top:606px"><span class="bx"></span><span class="tx">แนวซับซ้อน: เชือก + take-up 25–30%</span><span class="ep">EP4</span></div>
+    <div class="ck" id="k5" style="top:692px"><span class="bx"></span><span class="tx">+ เผื่อรอยต่อ → ปัดขึ้นเป็นเมตร</span><span class="ep">EP5</span></div>
+    <div class="ck" id="k6" style="top:778px"><span class="bx"></span><span class="tx">ตรวจรับม้วน + ป้ายตรง PO</span><span class="ep">EP6</span></div>
+  </div>
+
+  <!-- S3: specs for the supplier -->
+  <div class="scene" id="s3">
+    <div class="title">แจ้งสเปกให้ครบ</div>
+    <div class="sub">ไม่ใช่บอกแค่ความยาว</div>
+    <div class="warn" id="w3" style="top:262px">⚠ บอกแค่ "ยาว 43 m" = ได้ของผิดสเปก</div>
+    <div class="po" id="po">
+      <div class="hd"><span>ใบสั่งซื้อ (ตัวอย่าง)</span><span>📝</span></div>
+      <div class="li" id="l1"><span>หน้ากว้าง</span><span>1,000 mm</span></div>
+      <div class="li" id="l2"><span>ชนิด / ชั้นผ้าใบ</span><span>EP630/4</span></div>
+      <div class="li" id="l3"><span>ยางหน้า / ยางหลัง</span><span>6 + 2 mm*</span></div>
+      <div class="li" id="l4"><span>ความยาว</span><span style="color:#c00">43 m</span></div>
+      <div class="li" id="l5" style="border:0"><span>วิธีต่อ</span><span>Vulcanize</span></div>
+    </div>
+    <div class="note" id="n3" style="top:810px">*ค่ายางหน้า/หลังเป็นตัวอย่าง เลือกตามงานจริง</div>
+  </div>
+
+  <!-- S4: Excel demo -->
+  <div class="scene" id="s4">
+    <div class="title" style="font-size:54px">ไฟล์ Excel คำนวณ</div>
+    <div class="sh" id="sh">
+      <div class="bar">Belt_Length_Calculator.xlsx</div>
+      <table>
+        <tr class="sec"><td colspan="3">1) ค่าที่วัด</td></tr>
+        <tr><td>C ศูนย์กลางเพลา–เพลา</td><td class="v in">20.000</td><td class="u">m</td></tr>
+        <tr><td>D₁ พูลเลย์หัว (รวมยางหุ้ม)</td><td class="v in">630.0</td><td class="u">mm</td></tr>
+        <tr><td>D₂ พูลเลย์ท้าย (รวมยางหุ้ม)</td><td class="v in">500.0</td><td class="u">mm</td></tr>
+        <tr class="sec"><td colspan="3">2) รอยต่อ</td></tr>
+        <tr><td>วิธีต่อ / จำนวนรอยต่อ</td><td class="v in">Vulcanize · 1</td><td class="u"></td></tr>
+        <tr><td>ชั้นผ้าใบ / ขั้น*</td><td class="v in">4 · 200</td><td class="u">mm</td></tr>
+        <tr><td>หน้ากว้าง W / แนวเฉียง</td><td class="v in">1,000 · 0.3</td><td class="u">mm</td></tr>
+        <tr><td>เผื่อตัดแต่ง</td><td class="v in">100</td><td class="u">mm</td></tr>
+        <tr class="sec"><td colspan="3">3) ผลลัพธ์</td></tr>
+        <tr class="o"><td>L ความยาวรอบสายพาน</td><td class="v out">41,775.2</td><td class="u">mm</td></tr>
+        <tr class="o"><td>รวมเผื่อรอยต่อ</td><td class="v out">1,000.0</td><td class="u">mm</td></tr>
+        <tr class="o"><td>ความยาวรวม</td><td class="v out">42,775.2</td><td class="u">mm</td></tr>
+        <tr class="o"><td><b>ความยาวสั่งซื้อ (ปัดขึ้น)</b></td><td class="v ord" id="ord">43</td><td class="u">m</td></tr>
+      </table>
+    </div>
+    <div class="tabs" id="tabs"><span class="on">คำนวณความยาว</span><span id="t1">หลายพูลเลย์</span><span id="t2">สายพานเก่า</span><span id="t3">ตรวจรับม้วน</span><span id="t4">วิธีใช้ & ทดสอบ</span></div>
+    <div class="pass" id="pass">✓ ทดสอบ PASS 10/10</div>
+  </div>
+
+  <!-- S5: caution + where to get it -->
+  <div class="scene" id="s5">
+    <div class="title">ก่อนใช้ไฟล์</div>
+    <div class="warn" id="w5" style="top:262px">⚠ ค่าขั้น / แนวเฉียงในไฟล์ = ค่าตัวอย่าง</div>
+    <div class="row" id="r5" style="top:360px"><span class="num">✓</span><span>ใช้ค่าจริงจาก<span class="y">ตารางผู้ผลิต</span>เสมอ</span></div>
+    <div class="big" id="dl" style="top:500px;height:150px;border-radius:22px;background:#1e7b34;box-shadow:0 8px 0 #0d4a1d;padding-top:14px">
+      <div style="font-size:40px">📊 ลิงก์ไฟล์ Excel</div><div style="font-size:46px;color:#ffd400">👇 คอมเมนต์ปักหมุด</div></div>
+  </div>
+
+  <!-- S6: finale (replaced by the GB-12 EP7 closing clip when one is used) -->
+  <div class="scene" id="s6">
+    <div class="title" style="font-size:54px">ครบ 7 ตอนแล้ว!</div>
+    <div class="sub">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</div>
+    <div class="ep cur" id="e1" style="top:262px"><b>EP1</b>สูตรหลักคำนวณความยาว<span class="lab">✓</span></div>
+    <div class="ep cur" id="e2" style="top:330px"><b>EP2</b>วัดพูลเลย์ให้ถูก<span class="lab">✓</span></div>
+    <div class="ep cur" id="e3" style="top:398px"><b>EP3</b>วัดจากสายพานเก่า<span class="lab">✓</span></div>
+    <div class="ep cur" id="e4" style="top:466px"><b>EP4</b>แนวซับซ้อน + Take-up<span class="lab">✓</span></div>
+    <div class="ep cur" id="e5" style="top:534px"><b>EP5</b>เผื่อรอยต่อ<span class="lab">✓</span></div>
+    <div class="ep cur" id="e6" style="top:602px"><b>EP6</b>ตรวจรับม้วนสายพาน<span class="lab">✓</span></div>
+    <div class="ep cur" id="e7" style="top:670px"><b>EP7</b>Checklist + แจกไฟล์ Excel<span class="lab">✓</span></div>
+    <div class="sub-btn" id="sb"><span>กดติดตาม พบกันซีรีส์หน้า</span></div>
+    <div class="foot" id="ft">ดูย้อนหลังครบใน Playlist</div>
+  </div>
+
+  <div id="subt"></div>
+  <div id="topbar"><span id="badge">EP7/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+</div>
+<script src="timing.js"></script>
+<script src="../engine/base.js"></script>
+<script>
+window.renderEp = function (t) {
+  // S1
+  pop($('b1'), t, St('s1') + 0.3, 0.6); show($('b2'), t, St('s1') + 0.7);
+  pop($('h1'), t, L('s1', 1));
+  // S2: each row appears and gets ticked on its own line
+  for (let i = 0; i < 7; i++) {
+    const a = L('s2', i);
+    show($('k' + i), t, a - 0.15, 0.35, 18);
+    const bx = $('k' + i).querySelector('.bx'), on = t >= a + 0.35;
+    bx.textContent = on ? '✓' : ''; bx.style.background = on ? '#7dff9a' : 'transparent';
+  }
+  // S3
+  pop($('w3'), t, L('s3', 0)); show($('po'), t, L('s3', 0, 0.6));
+  const hl = (id, k) => { const on = t >= L('s3', k) && t < LE('s3', k) + 0.2; $(id).style.background = on ? '#fff4b3' : 'transparent'; };
+  hl('l1', 1); hl('l2', 1); hl('l3', 2); hl('l4', 3); hl('l5', 3);
+  show($('n3'), t, L('s3', 2, 0.5));
+  // S4: inputs pulse, outputs reveal, tabs, test badge
+  show($('sh'), t, St('s4') + 0.2);
+  const pulse = t >= L('s4', 0, 0.4) && t < LE('s4', 1) ? 0.5 + 0.5 * Math.sin((t - L('s4', 0)) * 7) : 0;
+  document.querySelectorAll('#sh td.in').forEach(td => td.style.boxShadow = pulse ? `inset 0 0 0 ${2 + 2 * pulse}px #e0a800` : 'none');
+  document.querySelectorAll('#sh tr.o').forEach((tr, i) => tr.style.opacity = ease(prog(t, L('s4', 2) + i * 0.3, 0.3)));
+  if (t > L('s4', 2, 0.6)) $('ord').style.transform = `scale(${1 + 0.06 * Math.max(0, Math.sin((t - L('s4', 2, 0.6)) * 6))})`;
+  show($('tabs'), t, L('s4', 3));
+  ['t1', 't2', 't3'].forEach((id, i) => $(id).className = t >= L('s4', 3) + 0.5 + i * 0.6 ? 'on' : '');
+  $('t4').className = t >= L('s4', 4) ? 'on' : '';
+  pop($('pass'), t, L('s4', 4, 0.4));
+  // S5
+  pop($('w5'), t, L('s5', 0)); show($('r5'), t, L('s5', 1)); pop($('dl'), t, L('s5', 2));
+  if (t > L('s5', 2) + 0.5) $('dl').style.transform = `scale(${1 + 0.03 * Math.sin((t - L('s5', 2)) * 6)})`;
+  // S6
+  endCard(t, 's6');
+};
+render(0);
+</script>
+</body>
+</html>

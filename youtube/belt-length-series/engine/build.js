@@ -4,10 +4,10 @@
 //   timing   scene/line/subtitle times -> work/timing.json + <ep>/timing.js
 //   stills   preview stills -> work/stills (times: STILLS="5 12 30")
 //   frames   render JPEG frames (24 fps, 1080x1920) -> work/frames
-//   hook     transparent overlays: <ep>/hook.html -> work/hook.png (0.15-3.7 s), <ep>/title.html -> work/title.png (4 s to end)
+//   hook     transparent overlays: hook.html (0.15-3.7 s), title.html (4 s to end of opening), closing.html (on closing clip)
 //   audio    music bed + SFX + voice -> work/bed.wav, work/voice.wav
 //   body     frames + audio -> work/body.mp4 (-16 LUFS)
-//   compose  OPENING=<host clip> -> <ep>/../EPn_final.mp4  (hook overlay if work/hook.png exists)
+//   compose  OPENING=<clip> [CLOSING=<clip>] -> <ep>/../EPn_final.mp4
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -105,7 +105,7 @@ const steps = {
   frames: () => { fs.rmSync(path.join(WORK, 'frames'), { recursive: true, force: true }); run('node', [path.join(ENGINE, 'render.js'), EP, 'frames', path.join(WORK, 'frames'), String(total()), '4']); },
   hook: () => {
     run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, 'hook.png'), 'hook.html']);
-    if (fs.existsSync(path.join(EP, 'title.html'))) run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, 'title.png'), 'title.html']);
+    for (const f of ['title', 'closing']) if (fs.existsSync(path.join(EP, f + '.html'))) run('node', [path.join(ENGINE, 'render.js'), EP, 'hook', path.join(WORK, f + '.png'), f + '.html']);
   },
   audio: () => run('python3', [path.join(ENGINE, 'music.py'), path.join(WORK, 'timing.json'), path.join(WORK, 'bed.wav'), path.join(WORK, 'voice.wav')]),
   body: () => run('ffmpeg', ['-v', 'error', '-y', '-framerate', '24', '-i', path.join(WORK, 'frames', '%05d.jpg'),
@@ -114,25 +114,42 @@ const steps = {
     '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', path.join(WORK, 'body.mp4')]),
   compose: () => {
+    // OPENING=<host clip> [CLOSING=<host clip>]: opening (+hook/title overlays) -> body -> closing (+closing overlay).
+    // With CLOSING, the body is cut where its last scene (the end card) starts; the closing clip replaces it.
     const op = process.env.OPENING; if (!op) throw new Error('set OPENING=<host clip>');
-    const od = dur(op), out = path.join(EP, '..', `${S.name}_final.mp4`), off = (od - 0.35).toFixed(3);
-    const ov = [['hook.png', 0.15, 3.4], ['title.png', 4.0, null]].filter(([f]) => fs.existsSync(path.join(WORK, f)));
+    const cl = process.env.CLOSING;
+    const T = JSON.parse(fs.readFileSync(path.join(WORK, 'timing.json'), 'utf8'));
+    const lastStart = Object.values(T.scenes).slice(-1)[0].start;
+    const bodyDur = cl ? lastStart : dur(path.join(WORK, 'body.mp4'));
+    const od = dur(op), out = path.join(EP, '..', `${S.name}_final.mp4`), X = 0.35;
     const args = ['-v', 'error', '-y', '-i', op, '-i', path.join(WORK, 'body.mp4')];
     const fc = [`[0:v]scale=1080:1920:flags=lanczos,fps=24,setsar=1,format=yuv420p,trim=duration=${od},setpts=PTS-STARTPTS[op0]`];
-    ov.forEach(([f, tin, tout], i) => {
-      args.push('-loop', '1', '-t', String(od), '-i', path.join(WORK, f));
+    let n = 2;
+    const overlay = (src, dst, file, tin, tout, len) => {
+      args.push('-loop', '1', '-t', String(len), '-i', path.join(WORK, file));
       const fades = `fade=t=in:st=${tin}:d=0.3:alpha=1` + (tout ? `,fade=t=out:st=${tout}:d=0.3:alpha=1` : '');
-      fc.push(`[${i + 2}:v]format=rgba,fps=24,${fades}[ov${i}]`, `[op${i}][ov${i}]overlay=0:0:shortest=1,format=yuv420p[op${i + 1}]`);
-    });
+      fc.push(`[${n}:v]format=rgba,fps=24,${fades}[ov${n}]`, `[${src}][ov${n}]overlay=0:0:shortest=1,format=yuv420p[${dst}]`);
+      n++;
+    };
+    const ov = [['hook.png', 0.15, 3.4], ['title.png', 4.0, null]].filter(([f]) => fs.existsSync(path.join(WORK, f)));
+    ov.forEach(([f, tin, tout], i) => overlay(`op${i}`, `op${i + 1}`, f, tin, tout, od));
     fc.push(`[op${ov.length}]setpts=PTS-STARTPTS[v0]`,
-      `[1:v]fps=24,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v1]`,
-      `[v0][v1]xfade=transition=slideup:duration=0.35:offset=${off}[v]`,
+      `[1:v]fps=24,setsar=1,format=yuv420p,trim=duration=${bodyDur},setpts=PTS-STARTPTS[v1]`,
+      `[v0][v1]xfade=transition=slideup:duration=${X}:offset=${(od - X).toFixed(3)}[vA]`,
       `[0:a]atrim=duration=${od},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[a0]`,
-      `[1:a]aformat=sample_rates=48000:channel_layouts=stereo[a1]`,
-      `[a0][a1]acrossfade=d=0.35[a]`);
+      `[1:a]atrim=duration=${bodyDur},aformat=sample_rates=48000:channel_layouts=stereo[a1]`,
+      `[a0][a1]acrossfade=d=${X}[aA]`);
+    if (cl) {
+      const cd = dur(cl), ci = n; args.push('-i', cl); n++;
+      fc.push(`[${ci}:v]scale=1080:1920:flags=lanczos,fps=24,setsar=1,format=yuv420p,trim=duration=${cd},setpts=PTS-STARTPTS[cl0]`);
+      if (fs.existsSync(path.join(WORK, 'closing.png'))) overlay('cl0', 'cl1', 'closing.png', 0.8, null, cd); else fc.push('[cl0]null[cl1]');
+      fc.push(`[vA][cl1]xfade=transition=slideup:duration=${X}:offset=${(od + bodyDur - 2 * X).toFixed(3)}[v]`,
+        `[${ci}:a]atrim=duration=${cd},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[a2]`,
+        `[aA][a2]acrossfade=d=${X}[a]`);
+    } else fc.push('[vA]null[v]', '[aA]anull[a]');
     run('ffmpeg', [...args, '-filter_complex', fc.join(';'), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out]);
-    console.log('wrote', out);
+    console.log('wrote', out, cl ? '(with closing)' : '');
   },
 };
 if (!steps[step]) { console.log('unknown step:', step, '| steps:', Object.keys(steps).join(' ')); process.exit(1); }

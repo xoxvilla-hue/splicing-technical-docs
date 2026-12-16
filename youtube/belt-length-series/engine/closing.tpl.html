@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<!-- Overlay on the GB-12 closing clip. {{NEXT}} = next episode no., {{NAME}} = its title. -->
+<style>
+@font-face { font-family: K; font-weight: 700; src: url(../engine/fonts/Kanit-Bold.ttf); }
+@font-face { font-family: K; font-weight: 800; src: url(../engine/fonts/Kanit-ExtraBold.ttf); }
+html, body { margin: 0; width: 720px; height: 1280px; background: transparent; font-family: K; }
+.wrap { position: absolute; left: 30px; top: 610px; width: 590px; }
+.ser { display: inline-block; background: #0a1a44; color: #fff; font-weight: 700; font-size: 28px; padding: 4px 16px; border-radius: 12px; }
+.nx { margin-top: 14px; display: flex; align-items: center; gap: 12px; }
+.lab { background: #ffd400; color: #0a1a44; font-weight: 800; font-size: 30px; padding: 0 14px; border-radius: 10px; box-shadow: 0 5px 0 #b38f00; }
+.ep { font-weight: 800; font-size: 64px; color: #ffd400; -webkit-text-stroke: 7px #0a1a44; paint-order: stroke fill; line-height: 1.1; }
+.name { margin-top: 2px; font-weight: 800; font-size: 50px; color: #fff; -webkit-text-stroke: 7px #0a1a44; paint-order: stroke fill; white-space: nowrap; }
+.sub { margin-top: 18px; display: inline-flex; align-items: center; gap: 12px; background: #e01e1e; color: #fff; font-weight: 800; font-size: 32px; padding: 12px 26px; border-radius: 46px; box-shadow: 0 7px 0 #7d0c0c; }
+</style></head>
+<body><div class="wrap">
+  <div class="ser">ซีรีส์นี้มีทั้งหมด 7 ตอน</div>
+  <div class="nx"><span class="lab">ตอนหน้า</span><span class="ep">EP{{NEXT}}</span></div>
+  <div class="name">{{NAME}}</div>
+  <div class="sub"><svg width="34" height="38" viewBox="0 0 40 44"><path d="M20 4c-7 0-12 5-12 12v10l-5 7h34l-5-7V16c0-7-5-12-12-12z" fill="#fff"/><circle cx="20" cy="38" r="5" fill="#fff"/></svg>กดติดตาม ดูให้ครบทั้ง 7 ตอน</div>
+</div></body></html>

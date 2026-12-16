@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../engine/base.css">
+<style>
+.sum { position: absolute; left: 30px; width: 585px; height: 124px; display: flex; align-items: center; gap: 18px; background: rgba(10,30,80,.85); border: 2px solid rgba(120,170,255,.4); border-radius: 18px; padding: 0 20px; }
+.sum .num { width: 64px; height: 64px; font-size: 38px; }
+.sum .h { font-size: 31px; font-weight: 800; color: #ffd400; line-height: 1.2; }
+.sum .s { font-size: 24px; font-weight: 600; color: #cfe0ff; }
+.note { position: absolute; left: 30px; width: 585px; font-size: 22px; font-weight: 600; color: #8fa3cc; text-align: center; }
+.ok { position: absolute; left: 30px; width: 585px; border-radius: 20px; background: #7dff9a; color: #04310f; text-align: center; box-shadow: 0 8px 0 #2e9c4a; }
+.ok .a { font-size: 50px; font-weight: 800; padding-top: 8px; }
+.ok .b { font-size: 30px; font-weight: 800; }
+.row.bad { border-color: #ff5a5a; }
+.row.bad .num { background: #ff5a5a; color: #fff; }
+.hint { position: absolute; left: 30px; width: 585px; height: 88px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 18px; background: #35d6ff; color: #04223a; font-size: 34px; font-weight: 800; box-shadow: 0 6px 0 #1a7d99; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <!-- S1: roll arrives -->
+  <div class="scene" id="s1">
+    <div class="title">ม้วนนี้ยาวพอไหม?</div>
+    <div class="sub">ตรวจรับก่อนเซ็นรับของ</div>
+    <svg viewBox="0 0 660 330" style="position:absolute;top:262px;left:30px;width:660px;height:330px">
+      <line x1="0" y1="315" x2="660" y2="315" stroke="#5a6b90" stroke-width="3"/>
+      <g id="roll1"></g>
+      <g id="q1" opacity="0"><text x="520" y="120" fill="#ffd400" font-family="K" font-weight="800" font-size="110" text-anchor="middle">?</text></g>
+    </svg>
+    <div class="warn" id="w1" style="top:620px;background:#e01e1e;color:#fff;box-shadow:0 6px 0 #7d0c0c;font-size:32px">⚠ คลี่วัดทั้งม้วน ไม่ไหว!</div>
+    <div class="hint" id="h1" style="top:730px">คำนวณจากขนาดม้วนแทน ✓</div>
+  </div>
+
+  <!-- S2: what to measure -->
+  <div class="scene" id="s2">
+    <div class="title">วัด 3 ค่า</div>
+    <div class="sub">D, d และ t</div>
+    <svg viewBox="0 0 660 400" style="position:absolute;top:250px;left:30px;width:660px;height:400px">
+      <defs><marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd400"/></marker>
+        <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#35d6ff"/></marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7dff9a"/></marker></defs>
+      <g id="roll2"></g>
+      <circle id="tape" cx="175" cy="215" r="152" fill="none" stroke="#ff5a5a" stroke-width="6" stroke-dasharray="955" stroke-dashoffset="955" transform="rotate(-90 175 215)"/>
+      <g id="dD" opacity="0"><line x1="30" y1="215" x2="30" y2="45" stroke="#ffd400" stroke-width="2" stroke-dasharray="4 4"/>
+        <line x1="320" y1="215" x2="320" y2="45" stroke="#ffd400" stroke-width="2" stroke-dasharray="4 4"/>
+        <line x1="34" y1="45" x2="316" y2="45" stroke="#ffd400" stroke-width="4" marker-start="url(#ay)" marker-end="url(#ay)"/>
+        <rect x="150" y="18" width="50" height="38" rx="8" fill="#0a1a44"/>
+        <text x="175" y="47" fill="#ffd400" font-family="K" font-weight="800" font-size="34" text-anchor="middle">D</text></g>
+      <g id="dd" opacity="0"><line x1="129" y1="215" x2="221" y2="215" stroke="#35d6ff" stroke-width="4" marker-start="url(#ac)" marker-end="url(#ac)"/>
+        <rect x="155" y="224" width="40" height="34" rx="8" fill="#0a1a44"/>
+        <text x="175" y="250" fill="#35d6ff" font-family="K" font-weight="800" font-size="30" text-anchor="middle">d</text></g>
+      <g id="dt" opacity="0">
+        <line x1="322" y1="300" x2="400" y2="250" stroke="#7dff9a" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="318" cy="305" r="14" fill="none" stroke="#7dff9a" stroke-width="3"/>
+        <rect x="400" y="150" width="250" height="210" rx="16" fill="rgba(10,30,80,.9)" stroke="#7dff9a" stroke-width="3"/>
+        <rect x="420" y="200" width="160" height="22" fill="#2a2e35"/>
+        <rect x="420" y="222" width="160" height="36" fill="#d8b46a"/>
+        <rect x="420" y="258" width="160" height="14" fill="#2a2e35"/>
+        <line x1="605" y1="198" x2="605" y2="274" stroke="#7dff9a" stroke-width="4" marker-start="url(#ag)" marker-end="url(#ag)"/>
+        <text x="628" y="247" fill="#7dff9a" font-family="K" font-weight="800" font-size="32" text-anchor="middle">t</text>
+        <text x="525" y="183" fill="#fff" font-family="K" font-weight="700" font-size="20" text-anchor="middle">หน้าตัดปลายสายพาน</text>
+        <text x="525" y="305" fill="#cfe0ff" font-family="K" font-weight="600" font-size="18" text-anchor="middle">รวมยางหน้า + ผ้าใบ + ยางหลัง</text>
+        <text x="525" y="335" fill="#7dff9a" font-family="K" font-weight="700" font-size="20" text-anchor="middle">วัดด้วยเวอร์เนีย</text></g>
+    </svg>
+    <div class="formula" id="fx2" style="top:690px;height:88px;font-size:36px"><span style="color:#ff5a5a">เส้นรอบวง</span>&nbsp;÷ π = <span class="y" style="color:#b38f00">&nbsp;D</span></div>
+  </div>
+
+  <!-- S3: formula -->
+  <div class="scene" id="s3">
+    <div class="title">สูตรความยาวในม้วน</div>
+    <div class="sub">พื้นที่วงแหวน = ความยาว × ความหนา</div>
+    <svg viewBox="0 0 660 230" style="position:absolute;top:262px;left:30px;width:660px;height:230px">
+      <defs><marker id="aw3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>
+      <circle cx="105" cy="110" r="95" fill="#2a2e35"/><circle cx="105" cy="110" r="34" fill="#0d1e4d" stroke="#8a95a8" stroke-width="4"/>
+      <circle cx="105" cy="110" r="64" fill="none" stroke="#3a3f47" stroke-width="58" opacity="0"/>
+      <g id="arr3" opacity="0"><line x1="215" y1="110" x2="275" y2="110" stroke="#fff" stroke-width="4" marker-end="url(#aw3)"/></g>
+      <rect id="strip" x="290" y="96" width="0" height="28" fill="#2a2e35" stroke="#ffd400" stroke-width="2"/>
+      <g id="lab3" opacity="0"><text x="465" y="80" fill="#ffd400" font-family="K" font-weight="800" font-size="26" text-anchor="middle">ยาว L</text>
+        <text x="465" y="160" fill="#7dff9a" font-family="K" font-weight="800" font-size="24" text-anchor="middle">หนา t</text></g>
+    </svg>
+    <div class="bigf" id="fx3" style="top:520px;font-size:54px">L = π(D² − d²) ÷ 4t</div>
+    <div class="warn" id="w3" style="top:680px">⚠ ทุกค่าใช้หน่วยเดียวกัน (mm) → ได้ mm</div>
+  </div>
+
+  <!-- S4: example -->
+  <div class="scene" id="s4">
+    <div class="title">ลองคิดจริง</div>
+    <div class="givens">
+      <span class="pill" id="p1">สั่ง 43 m</span><span class="pill" id="p2">d = 300 mm</span><span class="pill" id="p3">t = 12 mm</span>
+    </div>
+    <div class="calc" id="c1" style="top:340px;border-color:#ffd400"><div class="t y">D = เส้นรอบวง ÷ π</div><div class="m">2,733 ÷ π</div><div class="v y">870</div></div>
+    <div class="calc" id="c2" style="top:450px;border-color:#35d6ff"><div class="t c">D² − d²</div><div class="m">870² − 300²</div><div class="v c">666,900</div></div>
+    <div class="calc" id="c3" style="top:560px;border-color:#7dff9a"><div class="t g">× π ÷ 4t (4 × 12 = 48)</div><div class="m">π × 666,900 ÷ 48</div><div class="v g">43,648 mm</div></div>
+    <div class="ok" id="res4" style="top:680px;height:120px"><div class="a">43.65 m ≥ 43 m</div><div class="b">ผ่าน ✓</div></div>
+    <div class="note" id="n4" style="top:830px">*ตัวเลขตัวอย่าง ใช้ค่าที่วัดจริงจากม้วน</div>
+  </div>
+
+  <!-- S5: cautions -->
+  <div class="scene" id="s5">
+    <div class="title">ข้อควรระวัง</div>
+    <div class="sub">ค่าเล็กน้อย ผลต่างเป็นเมตร</div>
+    <div class="warn" id="w5a" style="top:262px">⚠ D ผิด 1 cm → ความยาวต่างเกือบ 1 m</div>
+    <div class="row bad" id="r5b" style="top:352px"><span class="num">✗</span><span>D 860 → 42.5 m <span class="r">&lt; 43 ไม่ผ่าน</span></span></div>
+    <div class="warn" id="w5c" style="top:442px">⚠ t ผิด 0.5 mm → ต่างเกือบ 2 m</div>
+    <div class="row" id="r5d" style="top:532px"><span class="num">⌀</span><span>วัดหลายจุด <span class="y">แล้วเฉลี่ย</span></span></div>
+    <div class="row" id="r5e" style="top:617px"><span class="num">!</span><span>ม้วนหลวม/ฉิวเฉียด → <span class="y">คลี่วัดจริง</span></span></div>
+    <div class="row" id="r5f" style="top:702px"><span class="num">✓</span><span>ตรวจป้าย: กว้าง · ชนิด · ยางหน้า/หลัง <span class="y">= PO</span></span></div>
+  </div>
+
+  <!-- S6 -->
+  <div class="scene" id="s6">
+    <div class="title">สรุป 3 ข้อ</div>
+    <div class="sub">ตรวจรับม้วนสายพาน</div>
+    <div class="sum" id="m1" style="top:280px"><span class="num">1</span><div><div class="h">วัด D, d, t หน่วยเดียวกัน</div><div class="s">D = เส้นรอบวง ÷ π · t ใช้เวอร์เนีย</div></div></div>
+    <div class="sum" id="m2" style="top:430px"><span class="num">2</span><div><div class="h">L = π(D² − d²) ÷ 4t</div><div class="s">วัดหลายจุด แล้วเฉลี่ย</div></div></div>
+    <div class="sum" id="m3" style="top:580px"><span class="num">3</span><div><div class="h">ฉิวเฉียด → คลี่วัดจริง</div><div class="s">ตรวจป้ายม้วนให้ตรงใบสั่งซื้อ</div></div></div>
+  </div>
+
+  <!-- S7 end card (replaced by the GB-12 closing clip when one is used) -->
+  <div class="scene" id="s7">
+    <div class="title" style="font-size:54px">ซีรีส์นี้มีทั้งหมด 7 ตอน</div>
+    <div class="sub">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</div>
+    <div class="ep" id="e1" style="top:262px"><b>EP1</b>สูตรหลักคำนวณความยาว</div>
+    <div class="ep" id="e2" style="top:330px"><b>EP2</b>วัดพูลเลย์ให้ถูก</div>
+    <div class="ep" id="e3" style="top:398px"><b>EP3</b>วัดจากสายพานเก่า</div>
+    <div class="ep" id="e4" style="top:466px"><b>EP4</b>แนวซับซ้อน + Take-up</div>
+    <div class="ep" id="e5" style="top:534px"><b>EP5</b>เผื่อรอยต่อ</div>
+    <div class="ep cur" id="e6" style="top:602px"><b>EP6</b>ตรวจรับม้วนสายพาน<span class="lab">ตอนนี้</span></div>
+    <div class="ep nxt" id="e7" style="top:670px"><b>EP7</b>Checklist + แจกไฟล์ Excel<span class="lab">ตอนหน้า</span></div>
+    <div class="sub-btn" id="sb"><span>กดติดตาม ดูให้ครบทั้ง 7 ตอน</span></div>
+    <div class="foot" id="ft">ตอนสุดท้าย แจกไฟล์ Excel คำนวณ!</div>
+  </div>
+
+  <div id="subt"></div>
+  <div id="topbar"><span id="badge">EP6/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+</div>
+<script src="timing.js"></script>
+<script src="../engine/base.js"></script>
+<script>
+// a belt roll seen from the side: dark spiral wound on a core; ratio D/d = 870/300
+function rollSvg(cx, cy, R, r) {
+  let p = '', turns = 9, n = turns * 48;
+  for (let i = 0; i <= n; i++) {
+    const a = i / 48 * 2 * Math.PI, rr = r + 4 + (R - r - 6) * i / n;
+    p += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1);
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#2a2e35"/>
+    <path d="${p}" fill="none" stroke="#4a515c" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#14171c" stroke-width="3"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#6b7689" stroke="#8a95a8" stroke-width="4"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="#0d1e4d"/>`;
+}
+$('roll1').innerHTML = `<g id="r1spin">${rollSvg(0, 0, 145, 50)}</g>`;
+$('roll2').innerHTML = rollSvg(175, 215, 145, 50);
+
+window.renderEp = function (t) {
+  // S1: roll rolls in from the right and stops at x=230
+  const rp = ease(prog(t, St('s1') + 0.1, 1.3));
+  const x = 230 + (1 - rp) * 520;
+  $('roll1').setAttribute('transform', `translate(${x} 170)`);
+  $('r1spin').setAttribute('transform', `rotate(${-(1 - rp) * 520 / 145 * 57.3})`);
+  $('q1').style.opacity = ease(prog(t, L('s1', 0, 0.6), 0.4));
+  pop($('w1'), t, L('s1', 1)); pop($('h1'), t, L('s1', 2));
+  // S2
+  $('dD').style.opacity = ease(prog(t, L('s2', 1), 0.4));
+  $('dd').style.opacity = ease(prog(t, L('s2', 2), 0.4));
+  $('dt').style.opacity = ease(prog(t, L('s2', 3), 0.4));
+  $('tape').style.strokeDashoffset = 955 * (1 - ease(prog(t, L('s2', 4), 1.4)));
+  pop($('fx2'), t, L('s2', 4, 0.5));
+  // S3
+  $('arr3').style.opacity = ease(prog(t, St('s3') + 0.3, 0.4));
+  $('strip').setAttribute('width', 350 * ease(prog(t, St('s3') + 0.5, 1.2)));
+  $('lab3').style.opacity = ease(prog(t, St('s3') + 1.4, 0.4));
+  pop($('fx3'), t, L('s3', 1)); pop($('w3'), t, L('s3', 2));
+  // S4
+  show($('p1'), t, L('s4', 0)); show($('c1'), t, L('s4', 1));
+  show($('p2'), t, L('s4', 2)); show($('p3'), t, L('s4', 2, 0.4)); show($('c2'), t, L('s4', 2, 0.6));
+  show($('c3'), t, L('s4', 3)); pop($('res4'), t, L('s4', 3, 0.6)); show($('n4'), t, L('s4', 3, 0.85));
+  // S5
+  pop($('w5a'), t, L('s5', 0)); show($('r5b'), t, L('s5', 1)); pop($('w5c'), t, L('s5', 2));
+  show($('r5d'), t, L('s5', 3)); show($('r5e'), t, L('s5', 4)); show($('r5f'), t, L('s5', 5));
+  // S6 / S7
+  show($('m1'), t, L('s6', 1)); show($('m2'), t, L('s6', 2)); show($('m3'), t, L('s6', 3));
+  endCard(t, 's7');
+};
+render(0);
+</script>
+</body>
+</html>

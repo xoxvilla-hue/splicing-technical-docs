@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../engine/base.css">
+<style>
+#subt { position: absolute; left: 30px; width: 585px; top: 948px; text-align: center; font-size: 31px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); border-radius: 12px; padding: 4px 10px; opacity: 0; }
+.box { position: absolute; left: 30px; width: 585px; border-radius: 18px; text-align: center; font-weight: 800; }
+.sum { position: absolute; left: 30px; width: 585px; height: 124px; display: flex; align-items: center; gap: 18px; background: rgba(10,30,80,.85); border: 2px solid rgba(120,170,255,.4); border-radius: 18px; padding: 0 20px; }
+.sum .num { width: 64px; height: 64px; font-size: 38px; }
+.sum .h { font-size: 32px; font-weight: 800; color: #ffd400; line-height: 1.2; }
+.sum .s { font-size: 24px; font-weight: 600; color: #cfe0ff; }
+.lbl { font-family: K; font-weight: 700; font-size: 20px; fill: #cfe0ff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <!-- complex conveyor diagram (S1, S2) -->
+  <svg id="cx" viewBox="0 0 660 340" style="position:absolute;top:255px;left:30px;width:660px;height:340px">
+    <path id="belt" fill="none" stroke="#3a3f47" stroke-width="10" stroke-linejoin="round"/>
+    <path id="hlLines" fill="none" stroke="#ffd400" stroke-width="10" stroke-linecap="round"/>
+    <path id="hlArcs" fill="none" stroke="#35d6ff" stroke-width="10" stroke-linecap="round"/>
+    <g id="pul"></g>
+    <rect id="wt" x="306" y="322" width="48" height="16" rx="3" fill="#5b6b8f"/>
+    <path id="rope" fill="none" stroke="#ffd400" stroke-width="4" pathLength="1" stroke-dasharray="1 1"/>
+    <circle id="mark" r="9" fill="#ff5a5a" stroke="#fff" stroke-width="3"/>
+    <text class="lbl" x="80" y="40" text-anchor="middle">ท้าย</text>
+    <text class="lbl" x="585" y="32" text-anchor="middle">หัว</text>
+    <text class="lbl" x="560" y="214" text-anchor="middle">snub</text>
+    <text class="lbl" x="200" y="186" text-anchor="middle">bend</text>
+    <text class="lbl" x="440" y="300" text-anchor="middle">take-up</text>
+    <text class="lbl" x="440" y="322" text-anchor="middle">(แบบถ่วง)</text>
+    <g id="wrapLab" opacity="0"><text x="585" y="98" fill="#fff" font-family="K" font-weight="800" font-size="22" text-anchor="middle">210°</text></g>
+  </svg>
+
+  <!-- S1 -->
+  <div class="scene" id="s1">
+    <div class="title">แนวสายพานซับซ้อน</div>
+    <div class="sub">พูลเลย์หลายลูก + take-up แบบถ่วง</div>
+    <div class="warn" id="w1" style="top:620px;background:#e01e1e;color:#fff;box-shadow:0 6px 0 #7d0c0c">⚠ สูตร 2 พูลเลย์ ใช้ไม่ได้!</div>
+    <div class="row" id="r1" style="top:715px"><span class="num">1</span><span>หยุดเครื่อง + ล็อกเอาท์ <span class="y">(LOTO)</span></span></div>
+    <div class="row" id="r2" style="top:790px"><span class="num">2</span><span>วิ่ง<span class="y">เชือกไม่ยืด</span> ตามแนวสายพานจริง</span></div>
+    <div class="row" id="r3" style="top:865px"><span class="num">3</span><span>ทำเครื่องหมาย แล้วเอาเชือกมาวัด</span></div>
+  </div>
+
+  <!-- S2 -->
+  <div class="scene" id="s2">
+    <div class="title">คำนวณแนวซับซ้อน</div>
+    <div class="sub">แยกเป็น 2 ส่วน แล้วรวมกัน</div>
+    <div class="chip" id="k1" style="top:615px;border-color:#ffd400"><b class="y" style="min-width:150px">ช่วงตรง</b><span>รวมทุกช่วง</span></div>
+    <div class="chip" id="k2" style="top:680px;border-color:#35d6ff"><b class="c" style="min-width:150px">+ ส่วนโค้ง</b><span>รอบพูลเลย์ทุกลูก</span></div>
+    <div class="formula" id="fx" style="top:750px;height:80px;font-size:36px">ส่วนโค้ง = πD × มุมโอบ ÷ 360</div>
+    <div class="result" id="res2" style="top:850px;height:80px"><div class="a" style="font-size:36px;padding-top:12px">π × 630 × 210 ÷ 360 = 1,155 mm</div></div>
+  </div>
+
+  <!-- take-up rail (S3, S4) -->
+  <svg id="tu" viewBox="0 0 660 300" style="position:absolute;top:262px;left:30px;width:660px;height:300px">
+    <defs>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7dff9a"/></marker>
+      <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd400"/></marker>
+    </defs>
+    <path id="tuBelt" fill="none" stroke-width="11" stroke-linecap="round"/>
+    <rect x="60" y="196" width="540" height="16" rx="8" fill="#5b6b8f"/>
+    <rect x="195" y="190" width="27" height="28" rx="4" fill="#7dff9a"/>
+    <text x="208" y="250" fill="#7dff9a" font-family="K" font-weight="800" font-size="22" text-anchor="middle">25–30%</text>
+    <g font-family="K" font-size="18" fill="#cfe0ff" text-anchor="middle"><text x="60" y="186">0</text><text x="330" y="186">300</text><text x="600" y="186">600 mm</text></g>
+    <g id="tuP"></g>
+    <g id="room"><line id="rml" y1="282" y2="282" stroke="#7dff9a" stroke-width="4" marker-start="url(#ag)" marker-end="url(#ag)"/>
+      <rect x="300" y="258" width="200" height="30" rx="8" fill="#0a1a44"/>
+      <text x="400" y="281" fill="#7dff9a" font-family="K" font-weight="800" font-size="22" text-anchor="middle">ระยะรับการยืด</text></g>
+    <g id="mv"><line id="mvl" y1="282" y2="282" stroke="#ffd400" stroke-width="4" marker-end="url(#ay)"/>
+      <rect id="mvr" y="258" width="110" height="30" rx="8" fill="#0a1a44"/>
+      <text id="mvt" y="281" fill="#ffd400" font-family="K" font-weight="800" font-size="22" text-anchor="middle">X = 150</text></g>
+    <text id="x2" x="30" y="70" fill="#ffd400" font-family="K" font-weight="800" font-size="34">× 2</text>
+  </svg>
+
+  <!-- S3 -->
+  <div class="scene" id="s3">
+    <div class="title">ตั้ง take-up ก่อนวัด</div>
+    <div class="sub">take-up แบบเกลียว (ระยะเลื่อน 600 mm)</div>
+    <div class="bigf" id="bf3" style="top:610px;height:100px;font-size:48px">ตั้งไว้ 25–30%</div>
+    <div class="row" id="r31" style="top:750px"><span class="num">✓</span><span>เหลือระยะรับการยืดของสายพานใหม่</span></div>
+  </div>
+
+  <!-- S4 -->
+  <div class="scene" id="s4">
+    <div class="title">ย้าย take-up = ±2X</div>
+    <div class="sub">สายพานผ่าน take-up ทั้งขาไปและขากลับ</div>
+    <div class="calc" id="c41" style="top:600px;border-color:#ffd400"><div class="t y">ย้าย take-up ไป X</div><div class="m">ความยาวเปลี่ยน 2 × X</div><div class="v y">2X</div></div>
+    <div class="calc" id="c42" style="top:705px;border-color:#7dff9a"><div class="t g">ระยะยาวขึ้น 150 mm</div><div class="m">2 × 150</div><div class="v g">+300</div></div>
+    <div class="calc" id="c43" style="top:810px;border-color:#ff5a5a"><div class="t r">ระยะสั้นลง</div><div class="m">ลบออก 2 × X</div><div class="v r">−2X</div></div>
+  </div>
+
+  <!-- S5 -->
+  <div class="scene" id="s5">
+    <div class="title">สรุป 3 ข้อ</div>
+    <div class="sub">แนวซับซ้อน + take-up</div>
+    <div class="sum" id="m1" style="top:280px"><span class="num">1</span><div><div class="h">แนวซับซ้อน → วิ่งเชือก</div><div class="s">หยุดเครื่อง + LOTO ก่อนทุกครั้ง</div></div></div>
+    <div class="sum" id="m2" style="top:430px"><span class="num">2</span><div><div class="h">ช่วงตรง + ส่วนโค้ง</div><div class="s">ส่วนโค้ง = πD × มุมโอบ ÷ 360</div></div></div>
+    <div class="sum" id="m3" style="top:580px"><span class="num">3</span><div><div class="h">take-up 25–30% / ย้าย X → ±2X</div><div class="s">ยาวขึ้นบวก สั้นลงลบ</div></div></div>
+  </div>
+
+  <!-- S6 end card (replaced by the GB-12 closing clip when one is used) -->
+  <div class="scene" id="s6">
+    <div class="title" style="font-size:54px">ซีรีส์นี้มีทั้งหมด 7 ตอน</div>
+    <div class="sub">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</div>
+    <div class="ep" id="e1" style="top:262px"><b>EP1</b>สูตรหลักคำนวณความยาว</div>
+    <div class="ep" id="e2" style="top:330px"><b>EP2</b>วัดพูลเลย์ให้ถูก</div>
+    <div class="ep" id="e3" style="top:398px"><b>EP3</b>วัดจากสายพานเก่า</div>
+    <div class="ep cur" id="e4" style="top:466px"><b>EP4</b>แนวซับซ้อน + Take-up<span class="lab">ตอนนี้</span></div>
+    <div class="ep nxt" id="e5" style="top:534px"><b>EP5</b>เผื่อรอยต่อ<span class="lab">ตอนหน้า</span></div>
+    <div class="ep" id="e6" style="top:602px"><b>EP6</b>ตรวจรับม้วนสายพาน</div>
+    <div class="ep" id="e7" style="top:670px"><b>EP7</b>Checklist + แจกไฟล์ Excel</div>
+    <div class="sub-btn" id="sb"><span>กดติดตาม ดูให้ครบทั้ง 7 ตอน</span></div>
+    <div class="foot" id="ft">ตอนสุดท้าย แจกไฟล์ Excel คำนวณ!</div>
+  </div>
+
+  <div id="subt"></div>
+  <div id="topbar"><span id="badge">EP4/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+</div>
+<script src="timing.js"></script>
+<script src="../engine/base.js"></script>
+<script>
+const P = [
+  { x: 80, y: 90, r: 38, s: 1 },    // tail
+  { x: 585, y: 90, r: 46, s: 1 },   // head
+  { x: 505, y: 172, r: 20, s: -1 }, // snub
+  { x: 395, y: 180, r: 18, s: -1 }, // bend
+  { x: 330, y: 290, r: 30, s: 1 },  // gravity take-up
+  { x: 265, y: 180, r: 18, s: -1 }, // bend
+];
+const BP = beltPath(P, 6), RP = beltPath(P, 14);
+$('belt').setAttribute('d', BP.full); $('hlLines').setAttribute('d', BP.lines); $('hlArcs').setAttribute('d', BP.arcs);
+$('rope').setAttribute('d', RP.full); $('pul').innerHTML = P.map(c => pulleySvg(c)).join('');
+const ropeStart = RP.full.split(' ').slice(1, 3).map(Number);
+$('mark').setAttribute('cx', ropeStart[0]); $('mark').setAttribute('cy', ropeStart[1]);
+const xmm = mm => 60 + mm * 0.9;
+
+window.renderEp = function (t) {
+  // ---- complex diagram (S1, S2) ----
+  const cxOp = t < En('s2') ? clamp((En('s2') - t) / 0.3) : 0;
+  $('cx').style.opacity = cxOp;
+  const rp = ease(prog(t, L('s1', 2, 0.4), 2.4));
+  $('rope').setAttribute('stroke-dashoffset', 1 - rp);
+  $('rope').style.opacity = t < St('s2') ? 1 : 0;
+  $('mark').style.opacity = t >= L('s1', 3) && t < St('s2') ? 0.6 + 0.4 * Math.sin((t - L('s1', 3)) * 8) : 0;
+  $('hlLines').style.opacity = t >= L('s2', 1) ? 1 : 0;
+  $('hlArcs').style.opacity = t >= L('s2', 2) ? 1 : 0;
+  $('wrapLab').style.opacity = ease(prog(t, L('s2', 4), 0.4));
+  pop($('w1'), t, L('s1', 1)); show($('r1'), t, L('s1', 2)); show($('r2'), t, L('s1', 2, 0.5)); show($('r3'), t, L('s1', 3));
+  show($('k1'), t, L('s2', 1)); show($('k2'), t, L('s2', 2)); pop($('fx'), t, L('s2', 3)); pop($('res2'), t, L('s2', 4));
+  // ---- take-up (S3, S4) ----
+  const tuOn = t >= St('s3') && t < En('s4');
+  $('tu').style.opacity = tuOn ? Math.min(clamp((t - St('s3')) / 0.3), clamp((En('s4') - t) / 0.3)) : 0;
+  const pos = 165 + 150 * ease(prog(t, L('s4', 0, 0.4), 1.0));
+  const cxp = xmm(pos), cy = 120, r = 34, R = r + 7;
+  $('tuP').innerHTML = `<rect x="${cxp - 26}" y="${cy + 30}" width="52" height="44" rx="6" fill="#3d4a66"/>` + pulleySvg({ x: cxp, y: cy, r });
+  const two = t >= L('s4', 2);
+  $('tuBelt').setAttribute('d', `M 0 ${cy - R} L ${cxp} ${cy - R} A ${R} ${R} 0 0 1 ${cxp} ${cy + R} L 0 ${cy + R}`);
+  $('tuBelt').setAttribute('stroke', two ? '#ffd400' : '#3a3f47');
+  $('x2').style.opacity = ease(prog(t, L('s4', 2), 0.4));
+  line('rml', xmm(165) + 2, 282, xmm(600) - 2, 282);
+  $('room').style.opacity = t < St('s4') ? ease(prog(t, L('s3', 1), 0.4)) : 0;
+  line('mvl', xmm(165), 282, xmm(pos), 282);
+  $('mvr').setAttribute('x', (xmm(165) + xmm(315)) / 2 - 55); $('mvt').setAttribute('x', (xmm(165) + xmm(315)) / 2);
+  $('mv').style.opacity = t >= St('s4') ? ease(prog(t, L('s4', 0, 0.4), 0.4)) : 0;
+  pop($('bf3'), t, L('s3', 0)); show($('r31'), t, L('s3', 1));
+  show($('c41'), t, L('s4', 1)); show($('c42'), t, L('s4', 3)); show($('c43'), t, L('s4', 3, 0.7));
+  // ---- S5 / S6 ----
+  show($('m1'), t, L('s5', 1)); show($('m2'), t, L('s5', 2)); show($('m3'), t, L('s5', 3));
+  endCard(t, 's6');
+};
+render(0);
+</script>
+</body>
+</html>

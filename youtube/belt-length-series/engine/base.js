@@ -69,3 +69,38 @@ function render(t) {
   if (s) { sub.textContent = s.text; sub.style.opacity = 1; } else sub.style.opacity = 0;
 }
 window.render = render;
+
+// ---- belt around any sequence of pulleys ----
+// circles: [{x, y, r, s}] in travel order, s = +1 clockwise on screen, -1 counter-clockwise.
+// Returns { lines: 'M..', arcs: 'M..', full: 'M..' } (closed loop).
+function beltPath(circles, off = 0) {
+  const C = circles.map(c => ({ ...c, R: c.s * (c.r + off) }));
+  const N = C.length, tang = [];
+  for (let i = 0; i < N; i++) {
+    const a = C[i], b = C[(i + 1) % N];
+    const vx = b.x - a.x, vy = b.y - a.y, Lv = Math.hypot(vx, vy), ux = vx / Lv, uy = vy / Lv;
+    const k = (a.R - b.R) / Lv, q = Math.sqrt(Math.max(0, 1 - k * k));
+    let best;
+    for (const sg of [1, -1]) {
+      const nx = k * ux - sg * q * uy, ny = k * uy + sg * q * ux;
+      const p1 = [a.x + a.R * nx, a.y + a.R * ny], p2 = [b.x + b.R * nx, b.y + b.R * ny];
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+      if (dx * -ny + dy * nx > 0) best = [p1, p2];
+    }
+    tang.push(best);
+  }
+  const f = p => p[0].toFixed(2) + ' ' + p[1].toFixed(2);
+  let lines = '', arcs = '', full = 'M ' + f(tang[N - 1][1]);
+  for (let i = 0; i < N; i++) {
+    const c = C[i], pin = tang[(i - 1 + N) % N][1], pout = tang[i][0], r = Math.abs(c.R);
+    let a1 = Math.atan2(pin[1] - c.y, pin[0] - c.x), a2 = Math.atan2(pout[1] - c.y, pout[0] - c.x);
+    let sweep = c.s > 0 ? a2 - a1 : a1 - a2; while (sweep < 0) sweep += 2 * Math.PI;
+    const arc = `A ${r.toFixed(2)} ${r.toFixed(2)} 0 ${sweep > Math.PI ? 1 : 0} ${c.s > 0 ? 1 : 0} ${f(pout)}`;
+    arcs += `M ${f(pin)} ${arc} `; lines += `M ${f(tang[i][0])} L ${f(tang[i][1])} `;
+    full += ` ${arc} L ${f(tang[i][1])}`;
+  }
+  return { lines, arcs, full };
+}
+function pulleySvg(c, lag = '#16181c') {
+  return `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${lag}"/><circle cx="${c.x}" cy="${c.y}" r="${Math.max(4, c.r - 6)}" fill="#9aa6b6"/><circle cx="${c.x}" cy="${c.y}" r="${Math.max(3, c.r / 4)}" fill="#2b3340"/>`;
+}
