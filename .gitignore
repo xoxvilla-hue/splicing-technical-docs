@@ -9,3 +9,6 @@
 .cxx
 local.properties
 app/build
+
+# rendered videos (sent to user directly)
+youtube/**/*.mp4

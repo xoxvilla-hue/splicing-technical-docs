@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: K; font-weight: 400; src: url(fonts/Kanit-Regular.ttf); }
+@font-face { font-family: K; font-weight: 600; src: url(fonts/Kanit-SemiBold.ttf); }
+@font-face { font-family: K; font-weight: 700; src: url(fonts/Kanit-Bold.ttf); }
+@font-face { font-family: K; font-weight: 800; src: url(fonts/Kanit-ExtraBold.ttf); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 720px; height: 1280px; overflow: hidden; background: #06122c; }
+body { font-family: K, sans-serif; color: #fff; }
+#stage { position: absolute; inset: 0; overflow: hidden;
+  background:
+    radial-gradient(900px 700px at 50% 30%, rgba(40,110,255,.35), transparent 70%),
+    linear-gradient(180deg, #0b2463 0%, #071a45 55%, #050f2a 100%); }
+#grid { position: absolute; inset: 0; opacity: .10;
+  background-image: linear-gradient(#7fb0ff 1px, transparent 1px), linear-gradient(90deg, #7fb0ff 1px, transparent 1px);
+  background-size: 40px 40px; }
+.y { color: #ffd400; } .c { color: #35d6ff; } .g { color: #7dff9a; } .r { color: #ff5a5a; }
+#topbar { position: absolute; top: 44px; left: 30px; right: 30px; display: flex; align-items: center; gap: 14px; }
+#badge { background: #ffd400; color: #0a1a44; font-weight: 800; font-size: 30px; padding: 2px 18px; border-radius: 12px; box-shadow: 0 4px 0 #b38f00; }
+#series { font-weight: 600; font-size: 24px; opacity: .92; }
+.scene { position: absolute; inset: 0; opacity: 0; }
+.title { position: absolute; top: 120px; left: 30px; right: 30px; font-weight: 800; font-size: 62px; line-height: 1.25;
+  color: #ffd400; text-shadow: 0 4px 0 #0a1a44, 0 0 24px rgba(255,212,0,.25); }
+.sub { position: absolute; top: 205px; left: 32px; right: 30px; font-weight: 600; font-size: 28px; color: #cfe0ff; }
+#diagram { position: absolute; top: 262px; left: 30px; width: 660px; height: 300px; }
+.row { position: absolute; left: 30px; width: 585px; display: flex; align-items: center; gap: 14px;
+  background: rgba(10,30,80,.75); border: 2px solid rgba(120,170,255,.35); border-radius: 16px; padding: 10px 16px; font-size: 27px; font-weight: 600; }
+.num { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #ffd400; color: #0a1a44; font-weight: 800; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+.warn { position: absolute; left: 30px; width: 585px; display: flex; align-items: center; gap: 14px;
+  background: #ff7a00; color: #1a0a00; border-radius: 16px; padding: 12px 18px; font-size: 28px; font-weight: 700; box-shadow: 0 6px 0 #a34d00; }
+.formula { position: absolute; left: 30px; width: 585px; top: 592px; height: 112px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: #fff; color: #0a1a44; border-radius: 18px; font-weight: 700; font-size: 38px; box-shadow: 0 6px 0 #9db4e6; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.frac .n { border-bottom: 3px solid currentColor; padding: 0 4px 2px; }
+.frac .d { padding-top: 2px; }
+.term { display: inline-flex; align-items: center; border-radius: 10px; padding: 0 4px; }
+.chip { position: absolute; left: 30px; width: 585px; display: flex; align-items: center; gap: 14px; border-radius: 14px; padding: 8px 16px; font-size: 27px; font-weight: 600;
+  background: rgba(10,30,80,.8); border-left: 10px solid; }
+.chip b { font-weight: 800; min-width: 190px; }
+.givens { position: absolute; top: 262px; left: 30px; width: 585px; display: flex; flex-wrap: wrap; gap: 10px; }
+.pill { background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.3); border-radius: 40px; padding: 4px 16px; font-size: 27px; font-weight: 700; }
+.calc { position: absolute; left: 30px; width: 585px; height: 92px; background: rgba(10,30,80,.8); border-radius: 16px; padding: 8px 18px; border-left: 10px solid; }
+.calc .t { font-size: 25px; font-weight: 700; }
+.calc .m { font-size: 25px; font-weight: 400; color: #cfe0ff; }
+.calc .v { position: absolute; right: 18px; top: 18px; font-size: 46px; font-weight: 800; }
+.tag { display: inline-block; background: #7dff9a; color: #04310f; font-size: 20px; font-weight: 700; border-radius: 8px; padding: 0 8px; margin-left: 8px; }
+.result { position: absolute; left: 30px; width: 585px; top: 760px; height: 170px; border-radius: 20px; background: #ffd400; color: #0a1a44; text-align: center; box-shadow: 0 8px 0 #b38f00; }
+.result .a { font-size: 54px; font-weight: 800; padding-top: 10px; }
+.result .b { font-size: 40px; font-weight: 700; }
+.bigf { position: absolute; left: 30px; width: 585px; top: 598px; height: 120px; background: #fff; color: #0a1a44; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 800; box-shadow: 0 6px 0 #9db4e6; }
+.card5 { position: absolute; left: 30px; width: 585px; top: 270px; background: rgba(10,30,80,.85); border: 3px solid #ff5a5a; border-radius: 20px; padding: 20px; text-align: center; }
+.stamp { position: absolute; left: 60px; width: 525px; top: 700px; text-align: center; font-size: 50px; font-weight: 800; color: #fff; background: #e01e1e; border-radius: 16px; padding: 8px 0; box-shadow: 0 8px 0 #7d0c0c; }
+.next { position: absolute; left: 30px; width: 585px; top: 850px; text-align: center; font-size: 32px; font-weight: 700; }
+.ep { position: absolute; left: 30px; width: 585px; height: 60px; display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 0 14px; font-size: 26px; font-weight: 600; background: rgba(10,30,80,.7); color: #b9c8ea; }
+.ep b { color: #fff; font-weight: 800; min-width: 62px; }
+.ep.cur { background: rgba(125,255,154,.18); color: #fff; border: 2px solid #7dff9a; }
+.ep.nxt { background: #ffd400; color: #0a1a44; }
+.ep.nxt b { color: #0a1a44; }
+.ep .lab { margin-left: auto; font-size: 20px; font-weight: 700; border-radius: 8px; padding: 0 8px; }
+.ep.cur .lab { background: #7dff9a; color: #04310f; }
+.ep.nxt .lab { background: #0a1a44; color: #ffd400; }
+.sub-btn { position: absolute; left: 30px; width: 585px; top: 760px; height: 92px; border-radius: 46px; background: #e01e1e; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 32px; font-weight: 800; box-shadow: 0 8px 0 #7d0c0c; }
+.foot { position: absolute; left: 30px; width: 585px; top: 880px; text-align: center; font-size: 30px; font-weight: 700; color: #ffd400; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <!-- diagram (shared by scenes 1, 2, 4) -->
+  <svg id="diagram" viewBox="0 0 660 300">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#ffd400"/></marker>
+      <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker>
+    </defs>
+    <g id="pulleys"></g>
+    <path id="bTop" fill="none" stroke-width="11" stroke-linecap="round" pathLength="1"/>
+    <path id="bHead" fill="none" stroke-width="11" stroke-linecap="round" pathLength="1"/>
+    <path id="bBot" fill="none" stroke-width="11" stroke-linecap="round" pathLength="1"/>
+    <path id="bTail" fill="none" stroke-width="11" stroke-linecap="round" pathLength="1"/>
+    <g id="labels" font-family="K" font-weight="700"></g>
+    <g id="dimC">
+      <line id="cl1" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+      <line id="cl2" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+      <line id="cdim" stroke="#ffd400" stroke-width="4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+      <text id="ctext" fill="#ffd400" font-family="K" font-weight="800" font-size="34" text-anchor="middle">C</text>
+    </g>
+    <g id="dimD1"><line id="d1l" stroke="#fff" stroke-width="3" marker-start="url(#arw)" marker-end="url(#arw)"/>
+      <text id="d1t" fill="#fff" font-family="K" font-weight="800" font-size="32">D₁</text></g>
+    <g id="dimD2"><line id="d2l" stroke="#fff" stroke-width="3" marker-start="url(#arw)" marker-end="url(#arw)"/>
+      <text id="d2t" fill="#fff" font-family="K" font-weight="800" font-size="32" text-anchor="end">D₂</text></g>
+    <text id="headLab" fill="#cfe0ff" font-family="K" font-weight="600" font-size="22" text-anchor="middle">หัว (Head)</text>
+    <text id="tailLab" fill="#cfe0ff" font-family="K" font-weight="600" font-size="22" text-anchor="middle">ท้าย (Tail)</text>
+  </svg>
+
+  <!-- S1 -->
+  <div class="scene" id="s1">
+    <div class="title">วัดแค่ 3 ค่า</div>
+    <div class="sub">ก่อนคำนวณความยาวสายพาน</div>
+    <div class="row" id="r1" style="top:600px"><span class="num">1</span><span><span class="y">C</span> = ระยะศูนย์กลางเพลาหัว → เพลาท้าย</span></div>
+    <div class="row" id="r2" style="top:680px"><span class="num">2</span><span><span class="y">D₁</span> = เส้นผ่านศูนย์กลางพูลเลย์หัว</span></div>
+    <div class="row" id="r3" style="top:760px"><span class="num">3</span><span><span class="y">D₂</span> = เส้นผ่านศูนย์กลางพูลเลย์ท้าย</span></div>
+    <div class="warn" id="w1" style="top:850px">
+      <svg width="40" height="36" viewBox="0 0 40 36"><path d="M20 2 L38 34 H2 Z" fill="#1a0a00"/><rect x="18" y="12" width="4" height="12" fill="#ff7a00"/><rect x="18" y="27" width="4" height="4" fill="#ff7a00"/></svg>
+      <span>วัด D รวมยางหุ้มพูลเลย์ (lagging) ด้วย!</span></div>
+  </div>
+
+  <!-- S2 -->
+  <div class="scene" id="s2">
+    <div class="title">สูตรความยาวสายพาน</div>
+    <div class="sub">คอนเวเยอร์ 2 พูลเลย์ (หัว – ท้าย)</div>
+    <div class="formula">
+      <span id="f0">L =</span>
+      <span class="term" id="f1">2C</span>
+      <span class="term" id="f2">+&nbsp;<span class="frac"><span class="n">π(D₁+D₂)</span><span class="d">2</span></span></span>
+      <span class="term" id="f3">+&nbsp;<span class="frac"><span class="n">(D₁−D₂)²</span><span class="d">4C</span></span></span>
+    </div>
+    <div class="chip" id="k1" style="top:735px;border-color:#ffd400"><b class="y">2C</b><span>ช่วงตรง บน + ล่าง</span></div>
+    <div class="chip" id="k2" style="top:805px;border-color:#35d6ff"><b class="c">π(D₁+D₂)/2</b><span>ส่วนโค้งที่โอบรอบพูลเลย์</span></div>
+    <div class="chip" id="k3" style="top:875px;border-color:#7dff9a"><b class="g">(D₁−D₂)²/4C</b><span>ชดเชยพูลเลย์ไม่เท่ากัน</span></div>
+  </div>
+
+  <!-- S3 -->
+  <div class="scene" id="s3">
+    <div class="title">ลองแทนค่าจริง</div>
+    <div class="givens" id="gv">
+      <span class="pill"><span class="y">C</span> = 20 m (20,000 mm)</span>
+      <span class="pill"><span class="y">D₁</span> = 630 mm</span>
+      <span class="pill"><span class="y">D₂</span> = 500 mm</span>
+    </div>
+    <div class="calc" id="c1" style="top:400px;border-color:#ffd400"><div class="t y">2C</div><div class="m">2 × 20,000</div><div class="v y">40,000</div></div>
+    <div class="calc" id="c2" style="top:510px;border-color:#35d6ff"><div class="t c">π(D₁+D₂)/2</div><div class="m">3.1416 × 1,130 ÷ 2</div><div class="v c">1,775</div></div>
+    <div class="calc" id="c3" style="top:620px;border-color:#7dff9a"><div class="t g">(D₁−D₂)²/4C <span class="tag">น้อยมาก ตัดทิ้งได้</span></div><div class="m">130² ÷ 80,000</div><div class="v g">0.2</div></div>
+    <div class="result" id="res"><div class="a">L = <span id="cnt">41,775</span> mm</div><div class="b" id="resb">≈ 41.78 m</div></div>
+  </div>
+
+  <!-- S4 -->
+  <div class="scene" id="s4">
+    <div class="title">พูลเลย์ 2 ลูกเท่ากัน?</div>
+    <div class="sub">สูตรสั้นลงทันที</div>
+    <div class="bigf" id="bf">L = 2C + πD</div>
+    <div class="warn" id="w4" style="top:770px;flex-direction:column;align-items:flex-start;gap:0">
+      <span>⚠ ใช้หน่วยเดียวกันทั้งสูตร</span><span style="font-size:24px;font-weight:600">mm ทั้งหมด หรือ m ทั้งหมด</span></div>
+  </div>
+
+  <!-- S5 -->
+  <div class="scene" id="s5">
+    <div class="title r" style="color:#ff5a5a">ระวัง!</div>
+    <div class="card5" id="cd5">
+      <div style="font-size:80px;font-weight:800;color:#ffd400;line-height:1.1">41.78 m</div>
+      <div style="font-size:30px;font-weight:600;margin-top:6px">คือความยาวรอบสายพานเท่านั้น</div>
+      <svg width="480" height="110" viewBox="0 0 480 110" style="margin-top:16px">
+        <rect x="10" y="30" width="260" height="22" fill="#3a3f47"/>
+        <rect x="10" y="52" width="230" height="22" fill="#5b616b"/>
+        <rect x="210" y="8" width="260" height="22" fill="#3a3f47" opacity=".95"/>
+        <rect x="240" y="30" width="230" height="22" fill="#5b616b" opacity=".95"/>
+        <rect x="205" y="4" width="70" height="74" fill="none" stroke="#ffd400" stroke-width="3" stroke-dasharray="6 5"/>
+        <text x="240" y="102" fill="#ffd400" font-family="K" font-weight="700" font-size="20" text-anchor="middle">ช่วงซ้อนของรอยต่อ</text>
+      </svg>
+      <div style="font-size:36px;font-weight:800;color:#ff5a5a;margin-top:4px">ยังไม่รวมระยะเผื่อรอยต่อ!</div>
+    </div>
+    <div class="stamp" id="st5">สั่งตามนี้ = ขาดแน่!</div>
+    <div class="next" id="nx5">วิธีคิดระยะเผื่อรอยต่อ → ดู <span class="y">EP5</span></div>
+  </div>
+
+  <!-- S6 end card -->
+  <div class="scene" id="s6">
+    <div class="title" style="font-size:54px">ซีรีส์นี้มีทั้งหมด 7 ตอน</div>
+    <div class="sub">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</div>
+    <div class="ep cur" id="e1" style="top:262px"><b>EP1</b>สูตรหลักคำนวณความยาว<span class="lab">ตอนนี้</span></div>
+    <div class="ep nxt" id="e2" style="top:330px"><b>EP2</b>วัดพูลเลย์ให้ถูก<span class="lab">ตอนหน้า</span></div>
+    <div class="ep" id="e3" style="top:398px"><b>EP3</b>วัดจากสายพานเก่า</div>
+    <div class="ep" id="e4" style="top:466px"><b>EP4</b>แนวซับซ้อน + Take-up</div>
+    <div class="ep" id="e5" style="top:534px"><b>EP5</b>เผื่อรอยต่อ</div>
+    <div class="ep" id="e6" style="top:602px"><b>EP6</b>ตรวจรับม้วนสายพาน</div>
+    <div class="ep" id="e7" style="top:670px"><b>EP7</b>Checklist + แจกไฟล์ Excel</div>
+    <div class="sub-btn" id="sb">
+      <svg width="40" height="44" viewBox="0 0 40 44"><path d="M20 4c-7 0-12 5-12 12v10l-5 7h34l-5-7V16c0-7-5-12-12-12z" fill="#fff"/><circle cx="20" cy="38" r="5" fill="#fff"/></svg>
+      <span>กดติดตาม ดูให้ครบทั้ง 7 ตอน</span></div>
+    <div class="foot" id="ft">ตอนสุดท้าย แจกไฟล์ Excel คำนวณ!</div>
+  </div>
+
+  <div id="topbar"><span id="badge">EP1/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = p => 1 - Math.pow(1 - p, 3);
+const back = p => { const c = 1.70158, d = c + 1; return 1 + d * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const prog = (t, a, d) => clamp((t - a) / d);
+function show(el, t, t0, dur = 0.45, dy = 26) {
+  const p = ease(prog(t, t0, dur));
+  el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`;
+}
+function pop(el, t, t0, dur = 0.5) {
+  const p = prog(t, t0, dur); const s = p <= 0 ? 0.6 : back(p) * 0.4 + 0.6;
+  el.style.opacity = clamp(p * 3); el.style.transform = `scale(${s})`;
+}
+// scenes [start, end]
+const SC = { s1: [0, 9], s2: [9, 19], s3: [19, 31], s4: [31, 38], s5: [38, 45], s6: [45, 99] };
+function sceneOpacity(t, [a, b]) {
+  const fin = a === 0 ? 1 : clamp((t - a) / 0.3), fout = clamp((b - t) / 0.3);
+  return Math.min(fin, fout);
+}
+
+// --- diagram geometry ---
+const Y = 140, XT = 150, XH = 510;
+function tang(x1, r1, x2, r2, sgn) {
+  const d = x2 - x1, nx = (r1 - r2) / d, ny = sgn * Math.sqrt(1 - nx * nx);
+  return [[x1 + r1 * nx, Y + r1 * ny], [x2 + r2 * nx, Y + r2 * ny]];
+}
+function drawDiagram(t, rH, rT) {
+  const off = 7, RH = rH + off, RT = rT + off;
+  const [a1, a2] = tang(XT, RT, XH, RH, -1); // top
+  const [b1, b2] = tang(XT, RT, XH, RH, +1); // bottom
+  const f = p => p[0].toFixed(2) + ' ' + p[1].toFixed(2);
+  $('bTop').setAttribute('d', `M ${f(a1)} L ${f(a2)}`);
+  $('bHead').setAttribute('d', `M ${f(a2)} A ${RH} ${RH} 0 ${rH >= rT ? 1 : 0} 1 ${f(b2)}`);
+  $('bBot').setAttribute('d', `M ${f(b2)} L ${f(b1)}`);
+  $('bTail').setAttribute('d', `M ${f(b1)} A ${RT} ${RT} 0 ${rH >= rT ? 0 : 1} 1 ${f(a1)}`);
+  // pulleys: lagging ring + steel + hub
+  const lagHi = (t > 6.2 && t < 9) ? (0.5 + 0.5 * Math.sin((t - 6.2) * 9)) : 0;
+  const lagCol = lagHi > 0 ? `rgb(${255},${Math.round(122 + 60 * lagHi)},0)` : '#16181c';
+  $('pulleys').innerHTML = [[XT, rT], [XH, rH]].map(([x, r]) =>
+    `<circle cx="${x}" cy="${Y}" r="${r}" fill="${lagCol}"/>` +
+    `<circle cx="${x}" cy="${Y}" r="${r - 8}" fill="#9aa6b6"/>` +
+    `<circle cx="${x}" cy="${Y}" r="${r - 18}" fill="none" stroke="#7c8899" stroke-width="3"/>` +
+    `<circle cx="${x}" cy="${Y}" r="9" fill="#2b3340"/>`).join('');
+  // dims
+  const yC = 262;
+  for (const [id, x] of [['cl1', XT], ['cl2', XH]]) { const e = $(id); e.setAttribute('x1', x); e.setAttribute('x2', x); e.setAttribute('y1', Y); e.setAttribute('y2', yC + 12); }
+  const cd = $('cdim'); cd.setAttribute('x1', XT + 4); cd.setAttribute('x2', XH - 4); cd.setAttribute('y1', yC); cd.setAttribute('y2', yC);
+  $('ctext').setAttribute('x', (XT + XH) / 2); $('ctext').setAttribute('y', yC - 10);
+  const d1 = $('d1l'); d1.setAttribute('x1', XH); d1.setAttribute('x2', XH); d1.setAttribute('y1', Y - rH + 3); d1.setAttribute('y2', Y + rH - 3);
+  $('d1t').setAttribute('x', XH + rH + 22); $('d1t').setAttribute('y', Y + 12);
+  const d2 = $('d2l'); d2.setAttribute('x1', XT); d2.setAttribute('x2', XT); d2.setAttribute('y1', Y - rT + 3); d2.setAttribute('y2', Y + rT - 3);
+  $('d2t').setAttribute('x', XT - rT - 22); $('d2t').setAttribute('y', Y + 12);
+  $('headLab').setAttribute('x', XH); $('headLab').setAttribute('y', Y - rH - 22);
+  $('tailLab').setAttribute('x', XT); $('tailLab').setAttribute('y', Y - rT - 22);
+}
+
+function render(t) {
+  for (const k in SC) $(k).style.opacity = sceneOpacity(t, SC[k]);
+  const B = $('badge');
+  // ---------- diagram state ----------
+  let dOp = 0;
+  if (t < 19) dOp = t >= 18.7 ? clamp((19 - t) / 0.3) : 1;
+  if (t >= 31 && t < 38) dOp = Math.min(clamp((t - 31) / 0.3), clamp((38 - t) / 0.3));
+  $('diagram').style.opacity = dOp;
+  const m = ease(prog(t, 31.4, 1.0));            // morph to equal pulleys in S4
+  const rH = 70 + (62 - 70) * m, rT = 56 + (62 - 56) * m;
+  drawDiagram(t, rH, rT);
+  // belt draw-on 0.3 .. 1.7
+  const segs = ['bTop', 'bHead', 'bBot', 'bTail'];
+  segs.forEach((id, i) => {
+    const p = t >= 31 ? 1 : prog(t, 0.3 + i * 0.35, 0.35);
+    const e = $(id); e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - p);
+    let col = '#3a3f47';
+    if (t >= 9.8 && t < 19 && (id === 'bTop' || id === 'bBot')) col = '#ffd400';
+    if (t >= 12.3 && t < 19 && (id === 'bHead' || id === 'bTail')) col = '#35d6ff';
+    e.setAttribute('stroke', col);
+  });
+  const dimOn = (t0) => (t < 9 ? ease(prog(t, t0, 0.4)) : (t >= 31 ? 1 : 1));
+  $('dimC').style.opacity = t < 19 || t >= 31 ? dimOn(1.8) : 0;
+  $('dimD1').style.opacity = t < 19 || t >= 31 ? dimOn(3.4) : 0;
+  $('dimD2').style.opacity = t < 19 || t >= 31 ? dimOn(4.6) : 0;
+  $('d1t').textContent = t >= 31.4 ? 'D' : 'D₁';
+  $('d2t').textContent = t >= 31.4 ? 'D' : 'D₂';
+  $('headLab').style.opacity = $('tailLab').style.opacity = ease(prog(t, 1.0, 0.5));
+
+  // ---------- S1 ----------
+  show($('r1'), t, 1.8); show($('r2'), t, 3.4); show($('r3'), t, 4.6); pop($('w1'), t, 6.2);
+  // ---------- S2 ----------
+  show($('f0'), t, 9.3, 0.35, 10);
+  for (const [id, t0, col] of [['f1', 9.8, '#ffd400'], ['f2', 12.3, '#35d6ff'], ['f3', 15.0, '#7dff9a']]) {
+    show($(id), t, t0, 0.4, 14);
+    const on = t >= t0 && t < t0 + 2.5;
+    $(id).style.background = on ? col : 'transparent';
+  }
+  show($('k1'), t, 10.1); show($('k2'), t, 12.6); show($('k3'), t, 15.3);
+  // ---------- S3 ----------
+  show($('gv'), t, 19.3); show($('c1'), t, 20.8); show($('c2'), t, 22.8); show($('c3'), t, 24.8);
+  pop($('res'), t, 27.0, 0.5);
+  const cp = ease(prog(t, 27.1, 1.1));
+  $('cnt').textContent = Math.round(41775 * cp).toLocaleString('en-US');
+  $('resb').style.opacity = ease(prog(t, 28.3, 0.4));
+  // ---------- S4 ----------
+  pop($('bf'), t, 32.6, 0.5); pop($('w4'), t, 35.0, 0.5);
+  // ---------- S5 ----------
+  show($('cd5'), t, 38.3); pop($('st5'), t, 40.3, 0.5); show($('nx5'), t, 42.0);
+  // ---------- S6 ----------
+  ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].forEach((id, i) => show($(id), t, 45.3 + i * 0.25, 0.4, 20));
+  pop($('sb'), t, 47.6, 0.5);
+  if (t > 48.2) $('sb').style.transform = `scale(${1 + 0.035 * Math.sin((t - 48.2) * 6)})`;
+  show($('ft'), t, 48.6);
+}
+window.render = render;
+render(0);
+</script>
+</body>
+</html>
