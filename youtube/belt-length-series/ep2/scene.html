@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../engine/base.css">
+<style>
+#subt { position: absolute; left: 30px; width: 585px; top: 948px; text-align: center; font-size: 31px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); border-radius: 12px; padding: 4px 10px; opacity: 0; }
+.vrow { position: absolute; left: 30px; width: 585px; display: flex; align-items: center; gap: 14px; border-radius: 16px; padding: 12px 16px; font-size: 27px; font-weight: 700; }
+.vrow.bad { background: rgba(224,30,30,.18); border: 2px solid #ff5a5a; }
+.vrow.ok { background: rgba(125,255,154,.14); border: 2px solid #7dff9a; }
+.vrow .tg { margin-left: auto; font-size: 22px; border-radius: 8px; padding: 0 10px; }
+.vrow.bad .tg { background: #ff5a5a; color: #fff; }
+.vrow.ok .tg { background: #7dff9a; color: #04310f; }
+.resr { position: absolute; left: 30px; width: 585px; top: 625px; height: 170px; border-radius: 20px; background: #e01e1e; text-align: center; box-shadow: 0 8px 0 #7d0c0c; }
+.resr .a { font-size: 50px; font-weight: 800; padding-top: 12px; }
+.resr .b { font-size: 40px; font-weight: 800; color: #ffd400; }
+.box { position: absolute; left: 30px; width: 585px; border-radius: 18px; text-align: center; font-weight: 800; }
+.sum { position: absolute; left: 30px; width: 585px; height: 124px; display: flex; align-items: center; gap: 18px; background: rgba(10,30,80,.85); border: 2px solid rgba(120,170,255,.4); border-radius: 18px; padding: 0 20px; }
+.sum .num { width: 64px; height: 64px; font-size: 38px; }
+.sum .h { font-size: 34px; font-weight: 800; color: #ffd400; line-height: 1.2; }
+.sum .s { font-size: 24px; font-weight: 600; color: #cfe0ff; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <!-- S1: diagram, wrong vs right C -->
+  <div class="scene" id="s1">
+    <div class="title">วัดระยะ C ให้ถูกจุด</div>
+    <div class="sub">จุดที่พลาดบ่อยที่สุด</div>
+    <svg id="diagram" viewBox="0 0 660 300" style="position:absolute;top:262px;left:30px;width:660px;height:300px">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd400"/></marker>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff5a5a"/></marker>
+      </defs>
+      <g id="pulleys"></g>
+      <path id="bTop" fill="none" stroke-width="11" stroke-linecap="round"/>
+      <path id="bHead" fill="none" stroke-width="11" stroke-linecap="round"/>
+      <path id="bBot" fill="none" stroke-width="11" stroke-linecap="round"/>
+      <path id="bTail" fill="none" stroke-width="11" stroke-linecap="round"/>
+      <text x="510" y="48" fill="#cfe0ff" font-family="K" font-weight="600" font-size="22" text-anchor="middle">หัว (Head)</text>
+      <text x="150" y="62" fill="#cfe0ff" font-family="K" font-weight="600" font-size="22" text-anchor="middle">ท้าย (Tail)</text>
+      <g id="wrong">
+        <line id="wl" stroke="#ff5a5a" stroke-width="5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+        <rect x="228" y="100" width="190" height="38" rx="8" fill="#0a1a44"/>
+        <text x="323" y="128" fill="#ff5a5a" font-family="K" font-weight="800" font-size="26" text-anchor="middle">ผิด: ขอบ → ขอบ</text>
+      </g>
+      <g id="right">
+        <line id="rl1" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+        <line id="rl2" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+        <line id="rl" stroke="#ffd400" stroke-width="5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="330" y="250" fill="#ffd400" font-family="K" font-weight="800" font-size="26" text-anchor="middle">ถูก: ศูนย์เพลา → ศูนย์เพลา</text>
+      </g>
+    </svg>
+    <div class="vrow bad" id="rowX" style="top:600px">
+      <svg width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="18" fill="#ff5a5a"/><path d="M12 12 L26 26 M26 12 L12 26" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>ขอบพูลเลย์ → ขอบพูลเลย์</span><span class="tg">ผิด</span></div>
+    <div class="vrow ok" id="rowOK" style="top:690px">
+      <svg width="38" height="38" viewBox="0 0 38 38"><circle cx="19" cy="19" r="18" fill="#7dff9a"/><path d="M10 20 L17 27 L29 12" stroke="#04310f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ศูนย์กลางเพลา → ศูนย์กลางเพลา</span><span class="tg">ถูก</span></div>
+  </div>
+
+  <!-- S2: how much short -->
+  <div class="scene" id="s2">
+    <div class="title">ผิดจุดเดียว ขาดเท่าไหร่?</div>
+    <div class="sub">ตัวอย่าง: D₁ = 630 mm, D₂ = 500 mm</div>
+    <div class="calc" id="c1" style="top:270px;border-color:#ff5a5a"><div class="t r">C ที่วัดได้ สั้นไป</div><div class="m">(D₁ + D₂) ÷ 2</div></div>
+    <div class="calc" id="c2" style="top:380px;border-color:#ffd400"><div class="t y">แทนค่า</div><div class="m">(630 + 500) ÷ 2</div><div class="v y">565</div></div>
+    <div class="calc" id="c3" style="top:490px;border-color:#35d6ff"><div class="t c">สูตรมี 2C → ผิด 2 เท่า</div><div class="m">565 × 2</div><div class="v c">1,130</div></div>
+    <div class="resr" id="res2"><div class="a">สายพานขาด <span id="cnt2">1,130</span> mm</div><div class="b">≈ 1.13 m!</div></div>
+  </div>
+
+  <!-- S3: circumference / pi -->
+  <div class="scene" id="s3">
+    <div class="title">วัด D ตรงๆ ไม่ได้?</div>
+    <div class="sub">ใช้สายวัดพันรอบพูลเลย์</div>
+    <svg id="p3" viewBox="0 0 400 330" style="position:absolute;top:262px;left:130px;width:400px;height:330px">
+      <circle cx="200" cy="165" r="120" fill="#16181c"/>
+      <circle cx="200" cy="165" r="112" fill="#9aa6b6"/>
+      <circle cx="200" cy="165" r="96" fill="none" stroke="#7c8899" stroke-width="3"/>
+      <circle cx="200" cy="165" r="12" fill="#2b3340"/>
+      <circle id="tape" cx="200" cy="165" r="130" fill="none" stroke="#ffd400" stroke-width="12" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 200 165)"/>
+      <circle id="tapeTicks" cx="200" cy="165" r="130" fill="none" stroke="#0a1a44" stroke-width="6" stroke-dasharray="2 14" transform="rotate(-90 200 165)"/>
+      <g id="dia3" opacity="0">
+        <line x1="84" y1="165" x2="316" y2="165" stroke="#fff" stroke-width="4" marker-start="url(#aw3)" marker-end="url(#aw3)"/>
+        <rect x="150" y="128" width="100" height="34" rx="8" fill="#0a1a44"/>
+        <text x="200" y="155" fill="#fff" font-family="K" font-weight="800" font-size="28" text-anchor="middle">630</text>
+      </g>
+      <defs><marker id="aw3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs>
+    </svg>
+    <div class="box" id="lab3" style="top:600px;font-size:28px;color:#ffd400">เส้นรอบวง = 1,979 mm</div>
+    <div class="bigf" id="bf3" style="top:650px;height:100px;font-size:50px">D = เส้นรอบวง ÷ π</div>
+    <div class="result" id="res3" style="top:780px;height:110px"><div class="a" style="font-size:44px;padding-top:24px">1,979 ÷ 3.1416 = 630 mm</div></div>
+  </div>
+
+  <!-- S4: lagging -->
+  <div class="scene" id="s4">
+    <div class="title">อย่าลืมยางหุ้ม!</div>
+    <div class="sub">วัดรวมยางหุ้มพูลเลย์ (lagging) เสมอ</div>
+    <svg id="p4" viewBox="0 0 600 370" style="position:absolute;top:255px;left:30px;width:600px;height:370px">
+      <defs>
+        <marker id="aw4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker>
+        <marker id="ay4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd400"/></marker>
+      </defs>
+      <circle id="lag4" cx="300" cy="160" r="140" fill="#16181c"/>
+      <circle cx="300" cy="160" r="116" fill="#9aa6b6"/>
+      <circle cx="300" cy="160" r="98" fill="none" stroke="#7c8899" stroke-width="3"/>
+      <circle cx="300" cy="160" r="12" fill="#2b3340"/>
+      <g id="dDrum">
+        <line x1="188" y1="160" x2="412" y2="160" stroke="#fff" stroke-width="4" marker-start="url(#aw4)" marker-end="url(#aw4)"/>
+        <rect x="236" y="118" width="128" height="34" rx="8" fill="#0a1a44"/>
+        <text x="300" y="145" fill="#fff" font-family="K" font-weight="800" font-size="26" text-anchor="middle">ดรัม 600</text>
+      </g>
+      <g id="dLag" font-family="K" font-weight="800" font-size="26" fill="#ff9a2e">
+        <text x="135" y="168" text-anchor="end">ยาง 15</text>
+        <text x="465" y="168">ยาง 15</text>
+      </g>
+      <g id="dAll">
+        <line x1="160" y1="160" x2="160" y2="336" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+        <line x1="440" y1="160" x2="440" y2="336" stroke="#ffd400" stroke-width="2" stroke-dasharray="6 6"/>
+        <line x1="164" y1="328" x2="436" y2="328" stroke="#ffd400" stroke-width="4" marker-start="url(#ay4)" marker-end="url(#ay4)"/>
+        <text x="300" y="320" fill="#ffd400" font-family="K" font-weight="800" font-size="28" text-anchor="middle">630 (รวมยาง)</text>
+      </g>
+      <text x="590" y="24" fill="#8fa3cc" font-family="K" font-weight="400" font-size="18" text-anchor="end">*ภาพไม่ตามสเกล</text>
+    </svg>
+    <div class="bigf" id="bf4" style="top:640px;height:96px;font-size:46px">600 + 15 × 2 = 630 mm</div>
+    <div class="warn" id="w4" style="top:770px;background:#e01e1e;color:#fff;box-shadow:0 6px 0 #7d0c0c;flex-direction:column;align-items:flex-start;gap:0">
+      <span>ลืมยางหุ้มทั้ง 2 ลูก → ขาด ≈ 94 mm</span><span style="font-size:22px;font-weight:600">π × (30 + 30) ÷ 2 = 94 mm (ยางหนา 15 mm ทั้งหัวและท้าย)</span></div>
+  </div>
+
+  <!-- S5: recap -->
+  <div class="scene" id="s5">
+    <div class="title">สรุป 3 ข้อ</div>
+    <div class="sub">วัดพูลเลย์และระยะเพลาให้ถูก</div>
+    <div class="sum" id="m1" style="top:280px"><span class="num">1</span><div><div class="h">วัด C จากศูนย์กลางเพลา</div><div class="s">ไม่ใช่จากขอบพูลเลย์</div></div></div>
+    <div class="sum" id="m2" style="top:430px"><span class="num">2</span><div><div class="h">D = เส้นรอบวง ÷ π</div><div class="s">เมื่อวัดเส้นผ่านศูนย์กลางตรงๆ ไม่ได้</div></div></div>
+    <div class="sum" id="m3" style="top:580px"><span class="num">3</span><div><div class="h">วัดรวมยางหุ้มเสมอ</div><div class="s">ทั้งพูลเลย์หัวและพูลเลย์ท้าย</div></div></div>
+  </div>
+
+  <!-- S6: end card -->
+  <div class="scene" id="s6">
+    <div class="title" style="font-size:54px">ซีรีส์นี้มีทั้งหมด 7 ตอน</div>
+    <div class="sub">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</div>
+    <div class="ep" id="e1" style="top:262px"><b>EP1</b>สูตรหลักคำนวณความยาว</div>
+    <div class="ep cur" id="e2" style="top:330px"><b>EP2</b>วัดพูลเลย์ให้ถูก<span class="lab">ตอนนี้</span></div>
+    <div class="ep nxt" id="e3" style="top:398px"><b>EP3</b>วัดจากสายพานเก่า<span class="lab">ตอนหน้า</span></div>
+    <div class="ep" id="e4" style="top:466px"><b>EP4</b>แนวซับซ้อน + Take-up</div>
+    <div class="ep" id="e5" style="top:534px"><b>EP5</b>เผื่อรอยต่อ</div>
+    <div class="ep" id="e6" style="top:602px"><b>EP6</b>ตรวจรับม้วนสายพาน</div>
+    <div class="ep" id="e7" style="top:670px"><b>EP7</b>Checklist + แจกไฟล์ Excel</div>
+    <div class="sub-btn" id="sb">
+      <svg width="40" height="44" viewBox="0 0 40 44"><path d="M20 4c-7 0-12 5-12 12v10l-5 7h34l-5-7V16c0-7-5-12-12-12z" fill="#fff"/><circle cx="20" cy="38" r="5" fill="#fff"/></svg>
+      <span>กดติดตาม ดูให้ครบทั้ง 7 ตอน</span></div>
+    <div class="foot" id="ft">ตอนสุดท้าย แจกไฟล์ Excel คำนวณ!</div>
+  </div>
+
+  <div id="subt"></div>
+  <div id="topbar"><span id="badge">EP2/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
+</div>
+<script src="timing.js"></script>
+<script src="../engine/base.js"></script>
+<script>
+window.renderEp = function (t) {
+  // ---- S1 ----
+  const { Y, XT, XH } = DG, rH = 70, rT = 56;
+  const p = k => prog(t, 0.3 + k * 0.3, 0.3);
+  drawBelt(rH, rT);
+  ['bTop', 'bHead', 'bBot', 'bTail'].forEach((id, i) => { const e = $(id); e.setAttribute('pathLength', 1); e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - p(i)); });
+  line('wl', XT + rT + 6, Y, XH - rH - 6, Y);
+  line('rl1', XT, Y, XT, 274); line('rl2', XH, Y, XH, 274); line('rl', XT + 4, 264, XH - 4, 264);
+  const wOn = ease(prog(t, L('s1', 1), 0.4));
+  const blink = t < L('s1', 2) ? 0.55 + 0.45 * Math.abs(Math.sin((t - L('s1', 1)) * 5)) : 0.6;
+  $('wrong').style.opacity = wOn * blink;
+  $('right').style.opacity = ease(prog(t, L('s1', 2), 0.4));
+  show($('rowX'), t, L('s1', 1)); show($('rowOK'), t, L('s1', 2));
+  // ---- S2 ----
+  show($('c1'), t, L('s2', 0)); show($('c2'), t, L('s2', 1)); show($('c3'), t, L('s2', 2));
+  pop($('res2'), t, L('s2', 3));
+  $('cnt2').textContent = Math.round(1130 * ease(prog(t, L('s2', 3), 0.9))).toLocaleString('en-US');
+  // ---- S3 ----
+  $('tape').setAttribute('stroke-dashoffset', 1 - ease(prog(t, L('s3', 1), (LE('s3', 1) - L('s3', 1)) * 0.9)));
+  $('tapeTicks').style.opacity = prog(t, LE('s3', 1) - 0.2, 0.3);
+  show($('lab3'), t, L('s3', 1, 0.8));
+  pop($('bf3'), t, L('s3', 2));
+  $('dia3').style.opacity = ease(prog(t, L('s3', 3, 0.5), 0.4));
+  pop($('res3'), t, L('s3', 3, 0.45));
+  // ---- S4 ----
+  const lagOn = t >= L('s4', 0) && t < L('s4', 1);
+  $('lag4').setAttribute('fill', lagOn ? `rgb(255,${Math.round(122 + 60 * (0.5 + 0.5 * Math.sin((t - L('s4', 0)) * 9)))},0)` : '#16181c');
+  $('dDrum').style.opacity = ease(prog(t, L('s4', 1), 0.4));
+  $('dLag').style.opacity = ease(prog(t, L('s4', 1, 0.35), 0.4));
+  $('dAll').style.opacity = ease(prog(t, L('s4', 1, 0.75), 0.4));
+  pop($('bf4'), t, L('s4', 1, 0.75)); pop($('w4'), t, L('s4', 2));
+  // ---- S5 ----
+  show($('m1'), t, L('s5', 1)); show($('m2'), t, L('s5', 2)); show($('m3'), t, L('s5', 3));
+  // ---- S6 ----
+  endCard(t, 's6');
+};
+render(0);
+</script>
+</body>
+</html>
