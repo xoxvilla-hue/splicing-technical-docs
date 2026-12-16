@@ -12,3 +12,5 @@ app/build
 
 # rendered videos (sent to user directly)
 youtube/**/*.mp4
+node_modules/
+youtube/**/work/

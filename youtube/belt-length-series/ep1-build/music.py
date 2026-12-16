@@ -1,11 +1,16 @@
 """Generate royalty-free background music + reveal SFX for the EP1 body (synthesized, no samples).
-Usage: python3 music.py out.wav duration_sec
+Usage: python3 music.py <timing.json> <bed_out.wav> <voice_out.wav>
+Music bed + SFX follow the scene/line times in timing.json; voice lines are placed on their own track.
 """
-import sys, wave
+import sys, wave, json
 import numpy as np
 
 SR = 48000
-out, DUR = sys.argv[1], float(sys.argv[2])
+T = json.load(open(sys.argv[1], encoding='utf-8'))
+out, vout = sys.argv[2], sys.argv[3]
+DUR = T['total']
+SC = T['scenes']
+Lt = lambda sid, k: SC[sid]['lines'][k]['a']
 N = int(SR * DUR)
 t = np.arange(N) / SR
 mix = np.zeros(N)
@@ -75,11 +80,12 @@ def thud(at, a=0.4):
     f = 40 + 120 * np.exp(-tt * 25)
     add(a * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 9), at)
 
-for s in (9, 19, 31, 38, 45): whoosh(s)
-for s in (1.8, 3.4, 4.6, 9.8, 12.3, 15.0, 19.3, 20.8, 22.8, 24.8, 32.6, 42.0, 47.6): pop(s)
-for s in (6.2, 35.0): pop(s, 600, 400, 0.2)
-for i in range(7): pop(45.3 + i * 0.25, 1100, 1600, 0.08)
-ding(27.0); ding(28.3, 0.08); thud(40.3)
+for sid in ('s2', 's3', 's4', 's5', 's6'): whoosh(SC[sid]['start'])
+for sid, k in [('s1',1),('s1',2),('s1',3),('s2',1),('s2',2),('s2',3),('s3',0),('s3',1),('s3',2),('s3',3),('s4',1),('s5',3),('s6',2)]:
+    pop(Lt(sid, k))
+for sid, k in [('s1',4),('s4',2)]: pop(Lt(sid, k), 600, 400, 0.2)
+for i in range(7): pop(SC['s6']['start'] + 0.3 + i * 0.2, 1100, 1600, 0.08)
+ding(Lt('s3', 4)); thud(Lt('s5', 2))
 
 # fades + normalize
 mix *= np.minimum(1, t / 0.3) * np.minimum(1, (DUR - t) / 1.5)
@@ -88,4 +94,15 @@ st = np.stack([mix, mix], axis=1)
 with wave.open(out, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((st * 32767).astype('<i2').tobytes())
-print('ok', out, DUR)
+# voice track
+def readwav(f):
+    with wave.open(f) as w:
+        assert w.getframerate() == SR and w.getnchannels() == 2
+        return np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, 2) / 32768
+V = np.zeros((N, 2))
+for v in T['voice']:
+    x = readwav(v['file']); i = int(v['at'] * SR); j = min(N, i + len(x)); V[i:j] += x[: j - i]
+with wave.open(vout, 'wb') as w:
+    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+    w.writeframes((np.clip(V, -1, 1) * 32767).astype('<i2').tobytes())
+print('ok', out, vout, DUR)

@@ -63,6 +63,7 @@ body { font-family: K, sans-serif; color: #fff; }
 .ep.cur .lab { background: #7dff9a; color: #04310f; }
 .ep.nxt .lab { background: #0a1a44; color: #ffd400; }
 .sub-btn { position: absolute; left: 30px; width: 585px; top: 760px; height: 92px; border-radius: 46px; background: #e01e1e; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 32px; font-weight: 800; box-shadow: 0 8px 0 #7d0c0c; }
+#subt { position: absolute; left: 30px; width: 585px; top: 948px; text-align: center; font-size: 31px; font-weight: 700; color: #fff; background: rgba(0,0,0,.72); border-radius: 12px; padding: 4px 10px; opacity: 0; }
 .foot { position: absolute; left: 30px; width: 585px; top: 880px; text-align: center; font-size: 30px; font-weight: 700; color: #ffd400; }
 </style>
 </head>
@@ -185,9 +186,11 @@ body { font-family: K, sans-serif; color: #fff; }
     <div class="foot" id="ft">ตอนสุดท้าย แจกไฟล์ Excel คำนวณ!</div>
   </div>
 
+  <div id="subt"></div>
   <div id="topbar"><span id="badge">EP1/7</span><span id="series">สั่งสายพานให้ถูก ไม่ขาด ไม่เกิน</span></div>
 </div>
 
+<script src="timing.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -202,9 +205,13 @@ function pop(el, t, t0, dur = 0.5) {
   const p = prog(t, t0, dur); const s = p <= 0 ? 0.6 : back(p) * 0.4 + 0.6;
   el.style.opacity = clamp(p * 3); el.style.transform = `scale(${s})`;
 }
-// scenes [start, end]
-const SC = { s1: [0, 9], s2: [9, 19], s3: [19, 31], s4: [31, 38], s5: [38, 45], s6: [45, 99] };
-function sceneOpacity(t, [a, b]) {
+// ---- timing from the voice track (timing.js) ----
+const TM = window.TIMING, SCN = TM.scenes;
+const St = id => SCN[id].start, En = id => SCN[id].end;
+const L = (id, k, f = 0) => { const l = SCN[id].lines[k]; return l.a + f * (l.b - l.a); };
+const LE = (id, k) => SCN[id].lines[k].b;
+function sceneOpacity(t, id) {
+  const a = St(id), b = id === 's6' ? 1e9 : En(id);
   const fin = a === 0 ? 1 : clamp((t - a) / 0.3), fout = clamp((b - t) / 0.3);
   return Math.min(fin, fout);
 }
@@ -217,22 +224,21 @@ function tang(x1, r1, x2, r2, sgn) {
 }
 function drawDiagram(t, rH, rT) {
   const off = 7, RH = rH + off, RT = rT + off;
-  const [a1, a2] = tang(XT, RT, XH, RH, -1); // top
-  const [b1, b2] = tang(XT, RT, XH, RH, +1); // bottom
+  const [a1, a2] = tang(XT, RT, XH, RH, -1);
+  const [b1, b2] = tang(XT, RT, XH, RH, +1);
   const f = p => p[0].toFixed(2) + ' ' + p[1].toFixed(2);
   $('bTop').setAttribute('d', `M ${f(a1)} L ${f(a2)}`);
   $('bHead').setAttribute('d', `M ${f(a2)} A ${RH} ${RH} 0 ${rH >= rT ? 1 : 0} 1 ${f(b2)}`);
   $('bBot').setAttribute('d', `M ${f(b2)} L ${f(b1)}`);
   $('bTail').setAttribute('d', `M ${f(b1)} A ${RT} ${RT} 0 ${rH >= rT ? 0 : 1} 1 ${f(a1)}`);
-  // pulleys: lagging ring + steel + hub
-  const lagHi = (t > 6.2 && t < 9) ? (0.5 + 0.5 * Math.sin((t - 6.2) * 9)) : 0;
-  const lagCol = lagHi > 0 ? `rgb(${255},${Math.round(122 + 60 * lagHi)},0)` : '#16181c';
+  const lagOn = t > L('s1', 4) && t < En('s1');
+  const lagHi = lagOn ? (0.5 + 0.5 * Math.sin((t - L('s1', 4)) * 9)) : 0;
+  const lagCol = lagOn ? `rgb(255,${Math.round(122 + 60 * lagHi)},0)` : '#16181c';
   $('pulleys').innerHTML = [[XT, rT], [XH, rH]].map(([x, r]) =>
     `<circle cx="${x}" cy="${Y}" r="${r}" fill="${lagCol}"/>` +
     `<circle cx="${x}" cy="${Y}" r="${r - 8}" fill="#9aa6b6"/>` +
     `<circle cx="${x}" cy="${Y}" r="${r - 18}" fill="none" stroke="#7c8899" stroke-width="3"/>` +
     `<circle cx="${x}" cy="${Y}" r="9" fill="#2b3340"/>`).join('');
-  // dims
   const yC = 262;
   for (const [id, x] of [['cl1', XT], ['cl2', XH]]) { const e = $(id); e.setAttribute('x1', x); e.setAttribute('x2', x); e.setAttribute('y1', Y); e.setAttribute('y2', yC + 12); }
   const cd = $('cdim'); cd.setAttribute('x1', XT + 4); cd.setAttribute('x2', XH - 4); cd.setAttribute('y1', yC); cd.setAttribute('y2', yC);
@@ -246,59 +252,64 @@ function drawDiagram(t, rH, rT) {
 }
 
 function render(t) {
-  for (const k in SC) $(k).style.opacity = sceneOpacity(t, SC[k]);
-  const B = $('badge');
-  // ---------- diagram state ----------
+  for (const k of ['s1', 's2', 's3', 's4', 's5', 's6']) $(k).style.opacity = sceneOpacity(t, k);
+  // ---------- diagram (s1, s2, s4) ----------
+  const inS4 = t >= St('s4') && t < En('s4');
   let dOp = 0;
-  if (t < 19) dOp = t >= 18.7 ? clamp((19 - t) / 0.3) : 1;
-  if (t >= 31 && t < 38) dOp = Math.min(clamp((t - 31) / 0.3), clamp((38 - t) / 0.3));
+  if (t < En('s2')) dOp = clamp((En('s2') - t) / 0.3);
+  if (inS4) dOp = Math.min(clamp((t - St('s4')) / 0.3), clamp((En('s4') - t) / 0.3));
   $('diagram').style.opacity = dOp;
-  const m = ease(prog(t, 31.4, 1.0));            // morph to equal pulleys in S4
+  const m = ease(prog(t, L('s4', 0, 0.3), 1.0));
   const rH = 70 + (62 - 70) * m, rT = 56 + (62 - 56) * m;
   drawDiagram(t, rH, rT);
-  // belt draw-on 0.3 .. 1.7
-  const segs = ['bTop', 'bHead', 'bBot', 'bTail'];
-  segs.forEach((id, i) => {
-    const p = t >= 31 ? 1 : prog(t, 0.3 + i * 0.35, 0.35);
+  ['bTop', 'bHead', 'bBot', 'bTail'].forEach((id, i) => {
+    const p = t >= St('s4') ? 1 : prog(t, 0.3 + i * 0.3, 0.3);
     const e = $(id); e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - p);
     let col = '#3a3f47';
-    if (t >= 9.8 && t < 19 && (id === 'bTop' || id === 'bBot')) col = '#ffd400';
-    if (t >= 12.3 && t < 19 && (id === 'bHead' || id === 'bTail')) col = '#35d6ff';
+    if (t >= L('s2', 1) && t < En('s2') && (id === 'bTop' || id === 'bBot')) col = '#ffd400';
+    if (t >= L('s2', 2) && t < En('s2') && (id === 'bHead' || id === 'bTail')) col = '#35d6ff';
     e.setAttribute('stroke', col);
   });
-  const dimOn = (t0) => (t < 9 ? ease(prog(t, t0, 0.4)) : (t >= 31 ? 1 : 1));
-  $('dimC').style.opacity = t < 19 || t >= 31 ? dimOn(1.8) : 0;
-  $('dimD1').style.opacity = t < 19 || t >= 31 ? dimOn(3.4) : 0;
-  $('dimD2').style.opacity = t < 19 || t >= 31 ? dimOn(4.6) : 0;
-  $('d1t').textContent = t >= 31.4 ? 'D' : 'D₁';
-  $('d2t').textContent = t >= 31.4 ? 'D' : 'D₂';
-  $('headLab').style.opacity = $('tailLab').style.opacity = ease(prog(t, 1.0, 0.5));
+  const dimOp = t0 => (t < En('s2') ? ease(prog(t, t0, 0.4)) : 1);
+  const dimVis = t < En('s2') || inS4;
+  $('dimC').style.opacity = dimVis ? dimOp(L('s1', 1)) : 0;
+  $('dimD1').style.opacity = dimVis ? dimOp(L('s1', 2)) : 0;
+  $('dimD2').style.opacity = dimVis ? dimOp(L('s1', 3)) : 0;
+  const eq = t >= L('s4', 0, 0.3);
+  $('d1t').textContent = eq ? 'D' : 'D₁';
+  $('d2t').textContent = eq ? 'D' : 'D₂';
+  $('headLab').style.opacity = $('tailLab').style.opacity = ease(prog(t, 0.8, 0.5));
 
   // ---------- S1 ----------
-  show($('r1'), t, 1.8); show($('r2'), t, 3.4); show($('r3'), t, 4.6); pop($('w1'), t, 6.2);
+  show($('r1'), t, L('s1', 1)); show($('r2'), t, L('s1', 2)); show($('r3'), t, L('s1', 3)); pop($('w1'), t, L('s1', 4));
   // ---------- S2 ----------
-  show($('f0'), t, 9.3, 0.35, 10);
-  for (const [id, t0, col] of [['f1', 9.8, '#ffd400'], ['f2', 12.3, '#35d6ff'], ['f3', 15.0, '#7dff9a']]) {
-    show($(id), t, t0, 0.4, 14);
-    const on = t >= t0 && t < t0 + 2.5;
-    $(id).style.background = on ? col : 'transparent';
+  show($('f0'), t, L('s2', 0), 0.35, 10);
+  for (const [id, k, col] of [['f1', 1, '#ffd400'], ['f2', 2, '#35d6ff'], ['f3', 3, '#7dff9a']]) {
+    show($(id), t, L('s2', k), 0.4, 14);
+    $(id).style.background = (t >= L('s2', k) && t < LE('s2', k) + 0.2) ? col : 'transparent';
   }
-  show($('k1'), t, 10.1); show($('k2'), t, 12.6); show($('k3'), t, 15.3);
+  show($('k1'), t, L('s2', 1, 0.3)); show($('k2'), t, L('s2', 2, 0.5)); show($('k3'), t, L('s2', 3, 0.6));
   // ---------- S3 ----------
-  show($('gv'), t, 19.3); show($('c1'), t, 20.8); show($('c2'), t, 22.8); show($('c3'), t, 24.8);
-  pop($('res'), t, 27.0, 0.5);
-  const cp = ease(prog(t, 27.1, 1.1));
+  show($('gv'), t, L('s3', 0)); show($('c1'), t, L('s3', 1)); show($('c2'), t, L('s3', 2)); show($('c3'), t, L('s3', 3));
+  pop($('res'), t, L('s3', 4), 0.5);
+  const cp = ease(prog(t, L('s3', 4), (LE('s3', 4) - L('s3', 4)) * 0.55));
   $('cnt').textContent = Math.round(41775 * cp).toLocaleString('en-US');
-  $('resb').style.opacity = ease(prog(t, 28.3, 0.4));
+  $('resb').style.opacity = ease(prog(t, L('s3', 4, 0.6), 0.4));
   // ---------- S4 ----------
-  pop($('bf'), t, 32.6, 0.5); pop($('w4'), t, 35.0, 0.5);
+  pop($('bf'), t, L('s4', 1), 0.5); pop($('w4'), t, L('s4', 2), 0.5);
   // ---------- S5 ----------
-  show($('cd5'), t, 38.3); pop($('st5'), t, 40.3, 0.5); show($('nx5'), t, 42.0);
+  show($('cd5'), t, L('s5', 0)); pop($('st5'), t, L('s5', 2), 0.5); show($('nx5'), t, L('s5', 3));
   // ---------- S6 ----------
-  ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].forEach((id, i) => show($(id), t, 45.3 + i * 0.25, 0.4, 20));
-  pop($('sb'), t, 47.6, 0.5);
-  if (t > 48.2) $('sb').style.transform = `scale(${1 + 0.035 * Math.sin((t - 48.2) * 6)})`;
-  show($('ft'), t, 48.6);
+  ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].forEach((id, i) => show($(id), t, St('s6') + 0.3 + i * 0.2, 0.4, 20));
+  const e2on = t >= L('s6', 1) && t < LE('s6', 1) + 0.3;
+  $('e2').style.boxShadow = e2on ? `0 0 ${18 + 10 * Math.sin((t - L('s6', 1)) * 8)}px #ffd400` : 'none';
+  pop($('sb'), t, L('s6', 2), 0.5);
+  if (t > L('s6', 2) + 0.5) $('sb').style.transform = `scale(${1 + 0.035 * Math.sin((t - L('s6', 2)) * 6)})`;
+  show($('ft'), t, L('s6', 3));
+  // ---------- subtitles ----------
+  const s = TM.subs.find(x => t >= x.a && t < x.b + 0.12);
+  const sub = $('subt');
+  if (s) { sub.textContent = s.text; sub.style.opacity = 1; } else sub.style.opacity = 0;
 }
 window.render = render;
 render(0);
