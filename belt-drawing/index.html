@@ -51,6 +51,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <label style="margin-bottom:12px">ชนิดสายพาน<select id="type"><option value="V">บั้ง V (ไม่มีขอบ)</option><option value="S">ยิงทราย เจาะรู + คลีทตรง</option></select></label>
 <div id="bar">
  <button type="button" class="main" id="print">พิมพ์ / บันทึก PDF</button>
+ <button type="button" id="dxfA">AutoCAD แผ่นแบบ A4</button>
+ <button type="button" id="dxf1">AutoCAD ขนาดจริง 1:1</button>
  <button type="button" id="save">บันทึกงาน</button>
  <button type="button" id="open">เปิดงาน</button>
  <button type="button" id="reset">เริ่มใหม่</button>
@@ -79,14 +81,15 @@ const titleGroup=(code,doc)=>["กรอบชื่อแบบ", [
 const TYPES={
  V:{name:"สายพานบั้ง V (ไม่มีขอบ)",key:"belt-drawing-v1",groups:[size(1000,10,33100,100,10,"HR-200"),
   ["บั้ง (มม.)", [
-   ["Wc","กว้างช่วงบั้ง",850,"number"],["P","ระยะห่างบั้ง (Pitch)",125,"number"],
+   ["n","จำนวนบั้ง (ใส่แล้วคำนวณ Pitch ให้)",NaN,"number",0,"opt"],["P","ระยะห่างบั้ง (Pitch)",125,"number"],
+   ["Wc","กว้างช่วงบั้ง",850,"number"],
    ["A","มุม V (องศา)",120,"number"],["H","บั้งสูง",15,"number"],
    ["Bt","บั้งกว้างด้านบน",10,"number"],["Bb","บั้งกว้างที่ฐาน",15,"number"]]],
   titleGroup(""),COMPANY]},
  S:{name:"สายพานยิงทราย เจาะรู + คลีทตรง",key:"belt-drawing-s1",groups:[size(1100,5,4350,20,null,"SUPER MAX W/R"),
   ["คลีท (มม.)", [
-   ["n","จำนวนคลีท (ชิ้น)",8,"number"],["Cl","คลีทยาว",870,"number"],
-   ["P","ระยะห่างคลีท (Pitch)",543,"number"],["Pt","พิกัด ± Pitch",5,"number"],
+   ["n","จำนวนคลีท (ใส่แล้วคำนวณ Pitch ให้)",8,"number"],["P","ระยะห่างคลีท (Pitch)",543,"number"],
+   ["Pt","พิกัด ± Pitch",5,"number"],["Cl","คลีทยาว",870,"number"],
    ["Bb","ฐานกว้าง",40,"number"],["Bt","ยอดกว้าง",21,"number"],
    ["H","คลีทสูง",15,"number"],["Ch","ปาดปลายคลีท",15,"number"],
    ["mold","โค้ดแม่พิมพ์","","text",1],["note","หมายเหตุ","ใช้แม่พิมพ์อบเต็ม ตัดส่วนเกินออก","text",1]]],
@@ -118,6 +121,7 @@ function check(d){
  }
  if(type==="S"){if(!err.length)checkS(d,E,warn,ok);return {err,warn,ok,bad}}
  if(!err.length){
+  if(!Number.isNaN(d.n)&&!Number.isInteger(d.n)) E("จำนวนบั้งต้องเป็นจำนวนเต็ม","n");
   if(d.Wc>d.W) E("กว้างช่วงบั้งต้องไม่เกินหน้ากว้างสายพาน","Wc");
   if(d.A<60||d.A>=180) E("มุม V ต้องอยู่ระหว่าง 60 ถึงน้อยกว่า 180 องศา","A");
   if(d.Bt>d.Bb) E("บั้งด้านบนต้องไม่กว้างกว่าฐาน","Bt");
@@ -155,7 +159,8 @@ function checkS(d,E,warn,ok){
  const real=d.L/d.n,sum=`คลีท ${num(d.n)} × ${num(d.P)} = ${num(d.n*d.P)} มม. ความยาวสายพาน ${num(d.L)} มม. ระยะเฉลี่ยจริง ${num(real)} มม.`;
  if(Math.abs(real-d.P)<=d.Pt+1e-9) ok.push(`${sum} อยู่ในพิกัด ${num(d.P)} ± ${num(d.Pt)}`);
  else warn.push(`${sum} เกินพิกัด ${num(d.P)} ± ${num(d.Pt)} ตรวจจำนวนคลีทหรือ Pitch`);
- if(rest<1e-6) ok.push(`รูลงตัว ${num(rows)} แถวต่อช่วง รวม ${num(d.n)} ช่วง × ${num(rows)} แถว × ${num(d.hn)} รู = ${num(d.n*rows*d.hn)} รู`);
+ // เศษไม่เกินพิกัด Pitch ถือว่าใช้ได้
+ if(rest<=d.Pt) ok.push(`รู${rest<1e-6?"ลงตัว":`เหลือเศษ ${num(rest)} มม. ไม่เกินพิกัด Pitch`} ${num(rows)} แถวต่อช่วง รวม ${num(d.n)} ช่วง × ${num(rows)} แถว × ${num(d.hn)} รู = ${num(d.n*rows*d.hn)} รู`);
  else warn.push(`แถวรูไม่ลงตัว เหลือเศษ ${num(rest)} มม. ต่อช่วง (${num(rows)} แถว) หากต้องการให้สองข้างคลีทเท่ากัน ใช้ระยะจากขอบฐาน ${num(d.gap+rest/2)} มม.`);
 }
 
@@ -176,7 +181,7 @@ function dimH(x1,x2,y,yo,label,z=18){ // เส้นบอกขนาดแน
 function dimV(y1,y2,x,xo,label,z=18){
  const out=y2-y1<34,l=out?20:0,s=x>xo?6:-6;
  return ln(xo,y1,x+s,y1,'class="t"')+ln(xo,y2,x+s,y2,'class="t"')+ln(x,y1-l,x,y2+l,'class="t"')+
-  arrow(x,y1,out?Math.PI/2:-Math.PI/2)+arrow(x,y2,out?-Math.PI/2:Math.PI/2)+tx(x-6,(y1+y2)/2,label,z,{r:-90})}
+  arrow(x,y1,out?Math.PI/2:-Math.PI/2)+arrow(x,y2,out?-Math.PI/2:Math.PI/2)+tx(label.length*z*.55>y2-y1-4?(x>xo?x+z+6:x-14):x-6,(y1+y2)/2,label,z,{r:-90})} // ตัวเลขยาวกว่าช่อง: ย้ายออกนอกเส้น
 
 /* ---------- ภาพมุมมองด้านบน ---------- */
 function topView(d){
@@ -249,7 +254,8 @@ function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
  const ring=(r)=>{const p=[];for(let i=0;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40;p.push(pr(H+r*Math.cos(a),0,r*Math.sin(a)))}
   for(let i=0;i<=40;i++){const a=Math.PI/2+Math.PI*i/40;p.push(pr(-H+r*Math.cos(a),0,r*Math.sin(a)))}return p};
  const L=[]; // [จุด, ปิดเส้น, คุณสมบัติ]
- if(o.shaft)for(const e of[-H,H])L.push([[pr(e,W,0),pr(e,W*1.35,0)],0,'stroke-width="4"']);
+ if(o.shaft){const g=[...run(0,0,T),...run(W,0,T).reverse()],inside=([x,y])=>g.reduce((c,[a,b],i)=>{const[u,v]=g.at(i-1);return(b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a?!c:c},false);
+  for(const e of[-H,H]){let y=W;while(y<W*1.35&&inside(pr(e,y,0)))y+=.01;if(y<W*1.35)L.push([[pr(e,y,0),pr(e,W*1.35,0)],0,'stroke-width="4"'])}}
  L.push([[...run(0,0,T),...run(W,0,T).reverse()],1,'fill="#fff"']);
  if(o.cle){const{pitch,wc,tan}=o.cle;
   for(let t=-wc/2*tan;t<T;t+=pitch)for(const g of[-1,1]){let r=[];
@@ -397,11 +403,128 @@ function watermark(t){
  return [[330,590],[900,470]].map(([x,y])=>`<g transform="rotate(-30 ${x} ${y})" fill="#cfd3d6" stroke="none">${tx(x,y,t,34,{max:470})}${tx(x,y+42,"DO NOT COPY",34)}</g>`).join("");
 }
 
+/* ---------- ส่งออก DXF (รูปแบบ R12 / AC1009, หน่วย มม.) ---------- */
+function dxf(){
+ const LAY={OUTLINE:7,DIM:3,TEXT:7,HOLE:1,CLEAT:2,CLEAT_TOP:4,HATCH:8,MARK:4,WATERMARK:9},b=[];
+ const n=v=>+v.toFixed(4),e=(t,l,...g)=>b.push(0,t,8,l,...g);
+ // อักษรไทยบันทึกเป็นรหัส ANSI 874; ± ° Ø ใช้รหัสของ AutoCAD; อักษรอื่นใช้ \U+XXXX
+ const uni=s=>[...String(s)].map(c=>{const k=c.codePointAt(0);return k<32?" ":k<127||(k>0xE00&&k<0xE5C)?c:{"±":"%%p","°":"%%d","Ø":"%%c","≤":"<="}[c]||(k>65535?"?":"\\U+"+k.toString(16).toUpperCase().padStart(4,"0"))}).join("");
+ const bytes=t=>Uint8Array.from(t,c=>{const k=c.charCodeAt(0);return k>0xE00?k-0xE00+0xA0:k});
+ const o={
+  poly(l,p,closed,lt){if(p.length<2)return;const g=lt?[6,lt]:[];
+   if(p.length===2&&!closed)return e("LINE",l,...g,10,n(p[0][0]),20,n(p[0][1]),30,0,11,n(p[1][0]),21,n(p[1][1]),31,0);
+   e("POLYLINE",l,...g,66,1,10,0,20,0,30,0,70,closed?1:0);for(const q of p)e("VERTEX",l,10,n(q[0]),20,n(q[1]),30,0);e("SEQEND",l)},
+  circle(l,x,y,r){e("CIRCLE",l,10,n(x),20,n(y),30,0,40,n(r))},
+  solid(l,a,c,d){e("SOLID",l,...[a,c,d,d].flatMap((q,i)=>[10+i,n(q[0]),20+i,n(q[1]),30+i,0]))},
+  text(l,x,y,h,s,{al=0,rot=0,wf=1}={}){e("TEXT",l,10,n(x),20,n(y),30,0,40,n(h),1,uni(s),50,n(rot),41,n(wf),7,"THAI",...(al?[72,al,11,n(x),21,n(y),31,0]:[]))},
+  end(x,y){const lt=(nm,d,p)=>[0,"LTYPE",2,nm,70,0,3,d,72,65,73,p.length,40,p.reduce((a,v)=>a+Math.abs(v),0),...p.flatMap(v=>[49,v])];
+   return bytes([0,"SECTION",2,"HEADER",9,"$ACADVER",1,"AC1009",9,"$DWGCODEPAGE",3,"ANSI_874",9,"$EXTMIN",10,0,20,0,30,0,9,"$EXTMAX",10,n(x),20,n(y),30,0,0,"ENDSEC",0,"SECTION",2,"TABLES",
+    0,"TABLE",2,"LTYPE",70,3,...lt("CONTINUOUS","Solid line",[]),...lt("DASHED","__ __ __",[1.8,-1]),...lt("DASHDOT","__ . __",[2.8,-.8,.6,-.8]),0,"ENDTAB",
+    0,"TABLE",2,"LAYER",70,10,0,"LAYER",2,"0",70,0,62,7,6,"CONTINUOUS",...Object.entries(LAY).flatMap(([k,c])=>[0,"LAYER",2,k,70,0,62,c,6,"CONTINUOUS"]),0,"ENDTAB",
+    0,"TABLE",2,"STYLE",70,1,0,"STYLE",2,"THAI",70,0,40,0,41,1,50,0,71,0,42,2.5,3,"tahoma.ttf",4,"",0,"ENDTAB",0,"ENDSEC",
+    0,"SECTION",2,"ENTITIES",...b,0,"ENDSEC",0,"EOF"].join("\r\n")+"\r\n")}};
+ return o;
+}
+// ตัดเส้นให้อยู่ในกรอบ: คืนเส้นย่อยที่อยู่ในกรอบ [x0,y0,x1,y1] หรือวงกลม [cx,cy,r]
+function clipLine(p,c){
+ const out=[];let cur=null;
+ for(let i=1;i<p.length;i++){const[ax,ay]=p[i-1],dx=p[i][0]-ax,dy=p[i][1]-ay;let a=0,b=1;
+  if(c.length===3){const fx=ax-c[0],fy=ay-c[1],A=dx*dx+dy*dy,B=2*(fx*dx+fy*dy),q=B*B-4*A*(fx*fx+fy*fy-c[2]*c[2]);
+   if(!A||q<=0){cur=null;continue}a=Math.max(0,(-B-Math.sqrt(q))/2/A);b=Math.min(1,(-B+Math.sqrt(q))/2/A)}
+  else for(const[d,q]of[[-dx,ax-c[0]],[dx,c[2]-ax],[-dy,ay-c[1]],[dy,c[3]-ay]]){if(!d){if(q<0)b=-1}else if(d<0)a=Math.max(a,q/d);else b=Math.min(b,q/d)}
+  if(a>=b){cur=null;continue}
+  const s=[ax+dx*a,ay+dy*a],e=[ax+dx*b,ay+dy*b];
+  if(cur&&a===0)cur.push(e);else out.push(cur=[s,e]);
+  if(b<1)cur=null}
+ return out;
+}
+// แปลง path ของแบบ (M L l H V v A Q C S Z) เป็นชุดจุด
+function pathPts(d){
+ const T=d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g),out=[];let i=0,c,x=0,y=0,cur,sx,sy,qx,qy;const g=()=>+T[i++];
+ const to=(a,b)=>{x=a;y=b;cur.pts.push([x,y])};
+ const bez=(a,b,e,f,u,v)=>{const X=x,Y=y;for(let k=1;k<=14;k++){const t=k/14,m=1-t;cur.pts.push([m*m*m*X+3*m*m*t*a+3*m*t*t*e+t*t*t*u,m*m*m*Y+3*m*m*t*b+3*m*t*t*f+t*t*t*v])}x=u;y=v;qx=e;qy=f};
+ while(i<T.length){if(/[a-z]/i.test(T[i])){c=T[i++];if(c==="Z"){cur.closed=true;x=sx;y=sy;continue}}
+  if(c==="M"){x=sx=g();y=sy=g();out.push(cur={pts:[[x,y]]});c="L"}
+  else if(c==="L")to(g(),g());else if(c==="l"){const a=g(),b=g();to(x+a,y+b)}
+  else if(c==="H")to(g(),y);else if(c==="V")to(x,g());else if(c==="v")to(x,y+g());
+  else if(c==="Q"){const a=g(),b=g(),u=g(),v=g();bez(x+(a-x)*2/3,y+(b-y)*2/3,u+(a-u)*2/3,v+(b-v)*2/3,u,v)}
+  else if(c==="C")bez(g(),g(),g(),g(),g(),g());else if(c==="S")bez(2*x-qx,2*y-qy,g(),g(),g(),g());
+  else if(c==="A"){const a=[g(),g(),g(),g(),g()],u=g(),v=g(),e=document.createElementNS("http://www.w3.org/2000/svg","path");
+   e.setAttribute("d",`M${x} ${y}A${a.join(" ")} ${u} ${v}`);const len=e.getTotalLength();for(let k=1;k<24;k++){const q=e.getPointAtLength(len*k/24);cur.pts.push([q.x,q.y])}to(u,v)}
+  else throw Error("path "+c)}
+ return out;
+}
+// แผ่นแบบ A4 เหมือน PDF: อ่านจากแบบที่แสดงอยู่ (1 หน่วย = 1 มม. บนกระดาษ)
+function dxfSheet(){
+ const o=dxf(),svg=document.querySelector("#sheet svg"),inv=svg.getScreenCTM().inverse(),at=(el,k)=>+el.getAttribute(k);
+ const cv=document.createElement("canvas").getContext("2d"),wid=(t,ff)=>{cv.font="100px "+ff;return cv.measureText(t).width/100};
+ const tahoma=wid("mmmii","Tahoma,monospace")!==wid("mmmii","monospace");
+ for(const el of svg.querySelectorAll("path,line,rect,circle,ellipse,text")){
+  if(el.closest("defs"))continue;
+  const cs=getComputedStyle(el),m=inv.multiply(el.getScreenCTM()),P=(x,y)=>[(m.a*x+m.c*y+m.e)/U,(1075-(m.b*x+m.d*y+m.f))/U];
+  if(el.tagName==="text"){const fs=+el.getAttribute("font-size"),t=el.textContent;if(!t.trim())continue;
+   const wf=tahoma?el.getComputedTextLength()/fs/wid(t,"Tahoma"):.85;
+   o.text(el.closest("g[transform]")?"WATERMARK":"TEXT",...P(at(el,"x"),at(el,"y")),fs*.727/U,(el.hasAttribute("text-decoration")?"%%u":"")+t,{al:{start:0,middle:1,end:2}[el.getAttribute("text-anchor")],rot:Math.atan2(-m.b,m.a)*180/Math.PI,wf:Math.min(1.2,Math.max(.4,wf))});continue}
+  if(cs.stroke==="none"){ // หัวลูกศรเป็นรูปทึบ
+   if(el.tagName==="path"&&cs.fill!=="none"){const q=pathPts(el.getAttribute("d"))[0].pts;o.solid("DIM",...q.slice(0,3).map(v=>P(...v)))}continue}
+  const lay=el.classList.contains("t")?"DIM":el.closest(".tap")&&el.tagName==="path"?"MARK":"OUTLINE";
+  const da=(el.getAttribute("stroke-dasharray")||"").split(" ").map(Number),lt=da[0]===9?"DASHED":da[0]===14?"DASHDOT":"";
+  const cid=/#(\w+)/.exec(el.closest("g[clip-path]")?.getAttribute("clip-path")||"")?.[1];let cl=null;
+  if(cid){const c=svg.querySelector("#"+cid).firstElementChild;cl=c.tagName==="circle"?[at(c,"cx"),at(c,"cy"),at(c,"r")]:[at(c,"x"),at(c,"y"),at(c,"x")+at(c,"width"),at(c,"y")+at(c,"height")]}
+  let subs;
+  if(el.tagName==="line"){const a=[at(el,"x1"),at(el,"y1")],b=[at(el,"x2"),at(el,"y2")];
+   if(da.length===2&&da[0]===0){dots(a,b,da[1],+el.getAttribute("stroke-width")/2);continue}subs=[{pts:[a,b]}]}
+  else if(el.tagName==="rect"){const x=at(el,"x"),y=at(el,"y"),w=at(el,"width"),h=at(el,"height");subs=[{pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],closed:true}]}
+  else if(el.tagName==="path"){subs=pathPts(el.getAttribute("d"));
+   if(da.length===2&&da[0]===0){dots(...subs[0].pts,da[1],+el.getAttribute("stroke-width")/2);continue}}
+  else{const cx=at(el,"cx"),cy=at(el,"cy");if(el.tagName==="circle"){o.circle(lay,...P(cx,cy),at(el,"r")/U);continue}
+   const a=at(el,"rx"),b=at(el,"ry");subs=[{pts:Array.from({length:48},(_,i)=>[cx+a*Math.cos(i*Math.PI/24),cy+b*Math.sin(i*Math.PI/24)]),closed:true}]}
+  for(const s of subs){if(cl){for(const q of clipLine(s.closed?[...s.pts,s.pts[0]]:s.pts,cl))o.poly(lay,q.map(v=>P(...v)))}
+   else o.poly(lay,s.pts.map(v=>P(...v)),s.closed,lt);
+   if((el.getAttribute("fill")||"").startsWith("url(#ha"))hatch(s.pts)}
+  function dots(a,b,p,r){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<=L+1e-6;t+=p)o.circle("HOLE",...P(a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L),r/U)}
+  function hatch(g){const h=Math.SQRT1_2,u=g.map(([x,y])=>[(x+y)*h,(y-x)*h]),xs=u.map(q=>q[0]); // หมุนแกน 45° แล้วกวาดเส้น
+   for(let x=Math.ceil(Math.min(...xs)/13)*13+.01;x<Math.max(...xs);x+=13){
+    const ys=u.flatMap((q,i)=>{const w=u.at(i-1);return(q[0]>x)!==(w[0]>x)?[q[1]+(w[1]-q[1])*(x-q[0])/(w[0]-q[0])]:[]}).sort((a,b)=>a-b);
+    for(let i=0;i+1<ys.length;i+=2)o.poly("HATCH",[ys[i],ys[i+1]].map(y=>P((x-y)*h,(x+y)*h)))}}
+ }
+ return o.end(297,210);
+}
+// ตัวสายพานขนาดจริงเต็มความยาว: จุด (0,0) = มุมล่างซ้าย, y=L คือปลายบนของแบบ
+function dxfFull(d){
+ const o=dxf(),W=d.W,L=d.L,cx=W/2,R=(l,pts)=>o.poly(l,pts.map(([x,y])=>[x,L-y]),true),notes=[`BELT ${num(W)} x ${num(L)} mm (1:1)`];
+ R("OUTLINE",[[0,0],[W,0],[W,L],[0,L]]);
+ if(type==="S"){
+  const {rows,fw}=calcS(d),p=L/d.n,gap=(p-d.Bb-(rows-1)*d.hy)/2;
+  if(Math.abs(p-d.P)>d.Pt+1e-9||gap<d.hd/2){alert("ส่งออกขนาดจริงไม่ได้: Pitch ไม่ตรงกับความยาว ÷ จำนวนคลีท ให้ใส่จำนวนคลีทใหม่เพื่อคำนวณ Pitch");return}
+  if(d.n*rows*d.hn>2e5){alert("รูเกิน 200,000 รู ไฟล์จะใหญ่เกินไป");return}
+  const box=(l,y,w,h)=>R(l,[[cx-w/2,y-h/2],[cx+w/2,y-h/2],[cx+w/2,y+h/2],[cx-w/2,y+h/2]]);
+  for(let i=0;i<d.n;i++){const y=p*(i+.5);box("CLEAT",y,d.Cl,d.Bb);box("CLEAT_TOP",y,d.Cl-2*d.Ch,d.Bt);
+   for(let j=0;j<rows;j++){const q=(y+d.Bb/2+gap+j*d.hy)%L;for(let k=0;k<d.hn;k++)o.circle("HOLE",cx-fw/2+k*d.hx,L-q,d.hd/2)}}
+  notes.push(`CLEAT ${d.n} PCS, PITCH ${num(p)}`,`HOLE DIA ${num(d.hd)}, ${d.hn} x ${d.n*rows} ROWS = ${num(d.n*rows*d.hn)}`,`CLEAT EDGE TO HOLE CENTER ${num(gap)}`);
+ }else{
+  const half=d.A*Math.PI/360,rise=d.Wc/2/Math.tan(half),c0=cx-d.Wc/2,c1=cx+d.Wc/2;
+  if(L/d.P>2e4){alert("จำนวนบั้งเกิน 20,000 ไฟล์จะใหญ่เกินไป");return}
+  for(let i=0;;i++){const y=d.P*(i+.5);if(y-rise-d.Bb>L)break;
+   for(const [l,b] of[["CLEAT",d.Bb],["CLEAT_TOP",d.Bt]]){const t=b/2/Math.sin(half),q=[[c0,y-rise-t],[cx,y-t],[c1,y-rise-t],[c1,y-rise+t],[cx,y+t],[c0,y-rise+t]];
+    if(q.every(v=>v[1]>=0&&v[1]<=L))R(l,q);else for(const g of clipLine([...q,q[0]],[0,0,W,L]))o.poly(l,g.map(([x,y])=>[x,L-y]))}}
+  notes.push(`V ${num(d.A)} DEG, PITCH ${num(d.P)}, ${num(L/d.P)} PITCHES`);
+ }
+ // หน้าตัดคลีท/บั้ง 1:1 ข้างสายพาน
+ const X=W+Math.max(150,d.Bb),Y=L-d.H-20,B=d.Bb/2,T=d.Bt/2;
+ o.poly("CLEAT",[[X-B,Y],[X-T,Y+d.H],[X+T,Y+d.H],[X+B,Y]],true);
+ if(d.T>0)o.poly("OUTLINE",[[X-B-30,Y],[X+B+30,Y],[X+B+30,Y-d.T],[X-B-30,Y-d.T]],true);
+ const h=Math.max(15,W/30);
+ notes.push(`CLEAT SECTION ${num(d.Bb)} x ${num(d.Bt)} x ${num(d.H)}`);
+ notes.forEach((t,i)=>o.text("TEXT",W+100,Y-(d.T||0)-h*2*(i+1.5),h,t));
+ return o.end(W,L);
+}
+
 /* ---------- แสดงผล ---------- */
 function render(){
  const c=check(D);
  document.querySelectorAll("#fields input").forEach(i=>i.classList.toggle("bad",c.bad.has(i.name)));
- $("print").disabled=c.err.length>0;
+ for(const b of["print","dxfA","dxf1"])$(b).disabled=c.err.length>0;
  if(!c.err.length){
   const S=type==="S",t=S?shotBlast(D):topView(D); if(t.miss)c.warn.push(`ในภาพแสดง${S?"คลีท":"บั้ง"}ไม่ถึง 2 ตัว จึงไม่มีเส้นบอก Pitch ในแบบ`);
   $("sheet").innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1075" font-family='Sarabun,"TH Sarabun New","Noto Sans Thai","Leelawadee UI",Tahoma,Loma,sans-serif' role="img" aria-label="${TYPES[type].name}">
@@ -419,7 +542,7 @@ function render(){
 }
 function form(){
  $("type").value=type;
- $("fields").innerHTML=TYPES[type].groups.map(([g,a])=>`<fieldset><legend>${g}</legend>${a.map(([k,l,,t,w])=>`<label class="${w?"wide":""}">${l}<input name="${k}" type="${t}" ${t=="number"?'step="any" min="0" inputmode="decimal"':t=="file"?'accept="image/png,image/jpeg,image/webp"':""} ${t=="file"?"":`value="${esc(Number.isNaN(D[k])?"":D[k])}"`}></label>`).join("")}${g=="บริษัท"?'<button type="button" id="nologo" class="wide">ลบโลโก้</button>':""}</fieldset>`).join("");
+ $("fields").innerHTML=TYPES[type].groups.map(([g,a])=>`<fieldset><legend>${g}</legend>${a.map(([k,l,,t,w])=>`<label class="${w?"wide":""}">${l}<input name="${k}" type="${t}" ${t=="number"?'step="any" min="0" inputmode="decimal"':t=="file"?'accept="image/png,image/jpeg,image/webp"':""} ${t=="file"?"":`value="${esc(Number.isNaN(D[k])?"":k==="P"?+D[k].toFixed(2):D[k])}"`}></label>`).join("")}${g=="บริษัท"?'<button type="button" id="nologo" class="wide">ลบโลโก้</button>':""}</fieldset>`).join("");
  $("nologo").onclick=()=>{D.logo="";form();render()};
 }
 function load(o){ // รับเฉพาะช่องที่รู้จัก
@@ -430,14 +553,21 @@ function load(o){ // รับเฉพาะช่องที่รู้จ�
  D=n;
 }
 $("fields").addEventListener("input",e=>{const i=e.target; if(i.type==="file")return;
- D[i.name]=i.type==="number"?(i.value===""?NaN:+i.value):i.value;render()});
+ D[i.name]=i.type==="number"?(i.value===""?NaN:+i.value):i.value;
+ // จำนวน หรือ ความยาว เปลี่ยน -> Pitch = ความยาว ÷ จำนวน (เก็บค่าเต็ม แสดง 2 ตำแหน่ง)
+ if((i.name==="n"||i.name==="L")&&Number.isInteger(D.n)&&D.n>0&&D.L>0){D.P=D.L/D.n;$("fields").querySelector("[name=P]").value=+D.P.toFixed(2)}
+ if(i.name==="P"&&type==="V"){D.n=NaN;$("fields").querySelector("[name=n]").value=""} // ใส่ Pitch เอง = เลิกใช้จำนวน
+ render()});
 $("fields").addEventListener("change",e=>{const x=e.target.files?.[0]; if(!x)return;
  const r=new FileReader;r.onload=()=>{D.logo=r.result;render()};r.readAsDataURL(x)});
 $("sheet").addEventListener("click",e=>{const g=e.target.closest(".tap"); if(!g)return; const {m,c}=g.dataset;
  if(m)D.marks[m]=!D.marks[m]; else D.marks[c]={"":"✓","✓":"✗","✗":""}[D.marks[c]||""]; render()});
 $("print").onclick=()=>print();
-$("save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));
- a.download=document.title.replace(/[\\/:*?"<>|]/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+function download(text,ext,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+ a.download=document.title.replace(/[\\/:*?"<>|]/g,"-")+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}
+$("save").onclick=()=>download(JSON.stringify(D,null,1),".json","application/json");
+$("dxfA").onclick=()=>download(dxfSheet(),"_A4.dxf","application/dxf");
+$("dxf1").onclick=()=>{const t=dxfFull(D);if(t)download(t,"_1-1.dxf","application/dxf")};
 $("open").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const x=e.target.files[0];e.target.value="";if(!x)return;
  try{load(JSON.parse(await x.text()));form();render()}catch{alert("เปิดไฟล์ไม่ได้: ต้องเป็นไฟล์ .json ที่บันทึกจากโปรแกรมนี้")}};
