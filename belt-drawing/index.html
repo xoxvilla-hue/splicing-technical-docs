@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>โปรแกรมเขียนแบบสายพานบั้ง V</title>
+<title>โปรแกรมเขียนแบบสายพาน</title>
 <style>
 *{box-sizing:border-box}
 :root{--font:"Sarabun","TH Sarabun New","Noto Sans Thai","Leelawadee UI",Tahoma,Loma,sans-serif}
@@ -14,7 +14,7 @@ fieldset{border:0;border-top:1px solid #d5dbe0;margin:0 0 10px;padding:8px 0 0;d
 legend{font-weight:700;padding:0 8px 0 0}
 label{font-size:14px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
 label.wide{grid-column:1/-1}
-input{font:16px var(--font);width:100%;min-height:38px;padding:5px 8px;border:1px solid #98a3ae;border-radius:4px;background:#fff;color:inherit}
+input,select{font:16px var(--font);width:100%;min-height:38px;padding:5px 8px;border:1px solid #98a3ae;border-radius:4px;background:#fff;color:inherit}
 input.bad{border:2px solid #b3261e;background:#fff3f2}
 button{font:600 15px var(--font);min-height:42px;padding:6px 12px;border:1px solid #1f4e79;border-radius:4px;background:#fff;color:#1f4e79;cursor:pointer}
 button.main{background:#1f4e79;color:#fff}
@@ -47,7 +47,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <main id="view"><div id="sheet"></div><p>แตะช่อง □ ○ ในแบบเพื่อเลือกวิธีวัด และแตะเครื่องหมายใต้รูปวิธีเก็บเพื่อสลับ ✓ / ✗ / ว่าง</p></main>
 <form id="panel" onsubmit="return false">
-<h1>เขียนแบบสายพานบั้ง V</h1>
+<h1>โปรแกรมเขียนแบบสายพาน</h1>
+<label style="margin-bottom:12px">ชนิดสายพาน<select id="type"><option value="V">บั้ง V (ไม่มีขอบ)</option><option value="S">ยิงทราย เจาะรู + คลีทตรง</option></select></label>
 <div id="bar">
  <button type="button" class="main" id="print">พิมพ์ / บันทึก PDF</button>
  <button type="button" id="save">บันทึกงาน</button>
@@ -61,28 +62,44 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script>
 "use strict";
 /* ---------- ข้อมูล: [key, ป้าย, ค่าเริ่มต้น, ชนิด, เต็มแถว] ---------- */
-const GROUPS = [
- ["ขนาดสายพาน (มม.)", [
-  ["W","หน้ากว้าง",1000,"number"],["Wt","พิกัด ± กว้าง",10,"number"],
-  ["L","ความยาววงรอบใน",33100,"number"],["Lt","พิกัด ± ยาว",100,"number"],
-  ["T","หนารวม (ไม่รวมบั้ง)",10,"number"],["grade","เกรดยาง","HR-200","text"],
-  ["ct","Cover บน","","text"],["cb","Cover ล่าง","","text"]]],
- ["บั้ง (มม.)", [
-  ["Wc","กว้างช่วงบั้ง",850,"number"],["P","ระยะห่างบั้ง (Pitch)",125,"number"],
-  ["A","มุม V (องศา)",120,"number"],["H","บั้งสูง",15,"number"],
-  ["Bt","บั้งกว้างด้านบน",10,"number"],["Bb","บั้งกว้างที่ฐาน",15,"number"]]],
- ["กรอบชื่อแบบ", [
-  ["code","รหัสเอกสาร","","text"],["rev","แก้ไขครั้งที่","0","text"],
-  ["cust","ชื่อลูกค้า","","text",1],
-  ["drawn","วันที่เขียนแบบ","","date"],["issued","วันที่ประกาศใช้","","date"],
-  ["by","ผู้เขียนแบบ","","text",1]]],
- ["บริษัท", [
+// ชนิด "opt" ต่อท้าย = ช่องตัวเลขที่เว้นว่างได้
+const COMPANY=["บริษัท", [
   ["co1","ชื่อบริษัท บรรทัด 1","","text",1],["co2","ชื่อบริษัท บรรทัด 2","","text",1],
-  ["wm","ลายน้ำ","","text",1],["logo","โลโก้ (ไฟล์รูป)","","file",1]]]
-];
-const DEFS = GROUPS.flatMap(g=>g[1]), KEY="belt-drawing-v1";
+  ["wm","ลายน้ำ","","text",1],["logo","โลโก้ (ไฟล์รูป)","","file",1]]];
+const size=(W,Wt,L,Lt,T,grade)=>["ขนาดสายพาน (มม.)", [
+  ["W","หน้ากว้าง",W,"number"],["Wt","พิกัด ± กว้าง",Wt,"number"],
+  ["L","ความยาววงรอบใน",L,"number"],["Lt","พิกัด ± ยาว",Lt,"number"],
+  T===null?["T","หนารวม (เว้นว่างได้)",NaN,"number",0,"opt"]:["T","หนารวม (ไม่รวมบั้ง)",T,"number"],["grade","เกรดยาง",grade,"text"],
+  ["ct","Cover บน","","text"],["cb","Cover ล่าง","","text"]]];
+const titleGroup=(code,doc)=>["กรอบชื่อแบบ", [
+  ["code","รหัสเอกสาร",code,"text"],["rev","แก้ไขครั้งที่","0","text"],
+  ...(doc?[["doc","ชื่อเอกสาร",doc,"text",1]]:[]),["cust","ชื่อลูกค้า","","text",1],
+  ["drawn","วันที่เขียนแบบ","","date"],["issued","วันที่ประกาศใช้","","date"],
+  ["by","ผู้เขียนแบบ","","text",1]]];
+const TYPES={
+ V:{name:"สายพานบั้ง V (ไม่มีขอบ)",key:"belt-drawing-v1",groups:[size(1000,10,33100,100,10,"HR-200"),
+  ["บั้ง (มม.)", [
+   ["Wc","กว้างช่วงบั้ง",850,"number"],["P","ระยะห่างบั้ง (Pitch)",125,"number"],
+   ["A","มุม V (องศา)",120,"number"],["H","บั้งสูง",15,"number"],
+   ["Bt","บั้งกว้างด้านบน",10,"number"],["Bb","บั้งกว้างที่ฐาน",15,"number"]]],
+  titleGroup(""),COMPANY]},
+ S:{name:"สายพานยิงทราย เจาะรู + คลีทตรง",key:"belt-drawing-s1",groups:[size(1100,5,4350,20,null,"SUPER MAX W/R"),
+  ["คลีท (มม.)", [
+   ["n","จำนวนคลีท (ชิ้น)",8,"number"],["Cl","คลีทยาว",870,"number"],
+   ["P","ระยะห่างคลีท (Pitch)",543,"number"],["Pt","พิกัด ± Pitch",5,"number"],
+   ["Bb","ฐานกว้าง",40,"number"],["Bt","ยอดกว้าง",21,"number"],
+   ["H","คลีทสูง",15,"number"],["Ch","ปาดปลายคลีท",15,"number"],
+   ["mold","โค้ดแม่พิมพ์","","text",1],["note","หมายเหตุ","ใช้แม่พิมพ์อบเต็ม ตัดส่วนเกินออก","text",1]]],
+  ["รูเจาะ (มม.)", [
+   ["hd","รู Ø",5,"number"],["hn","จำนวนรูต่อแถว",47,"number"],
+   ["hx","ระยะรู ตามกว้าง",20,"number"],["hy","ระยะรู ตามยาว",20,"number"],
+   ["gap","ขอบฐานคลีท ถึงศูนย์กลางรูแถวแรก",31.5,"number",1]]],
+  titleGroup("","ยิงทราย"),COMPANY]}
+};
+let type="V";
+const defs=()=>TYPES[type].groups.flatMap(g=>g[1]);
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const fresh=()=>({...Object.fromEntries(DEFS.map(d=>[d[0],d[2]])),drawn:today(),marks:{s1:"✗",s2:"✓"}});
+const fresh=()=>({...Object.fromEntries(defs().map(d=>[d[0],d[2]])),type,drawn:today(),marks:{s1:"✗",s2:"✓"}});
 let D=fresh();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -94,10 +111,12 @@ const fdate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");
 function check(d){
  const err=[],warn=[],ok=[],bad=new Set();
  const E=(m,...k)=>{err.push(m);k.forEach(x=>bad.add(x))};
- for(const [k,label,,type] of DEFS) if(type==="number"){
-  const zero=k==="Wt"||k==="Lt";
+ for(const [k,label,,t,,opt] of defs()) if(t==="number"){
+  if(opt&&Number.isNaN(d[k])) continue;
+  const zero=["Wt","Lt","Pt","Ch"].includes(k);
   if(typeof d[k]!=="number"||!isFinite(d[k])||(zero?d[k]<0:d[k]<=0)) E(`${label}: ใส่ตัวเลข${zero?"ตั้งแต่ 0":"มากกว่า 0"}`,k);
  }
+ if(type==="S"){if(!err.length)checkS(d,E,warn,ok);return {err,warn,ok,bad}}
  if(!err.length){
   if(d.Wc>d.W) E("กว้างช่วงบั้งต้องไม่เกินหน้ากว้างสายพาน","Wc");
   if(d.A<60||d.A>=180) E("มุม V ต้องอยู่ระหว่าง 60 ถึงน้อยกว่า 180 องศา","A");
@@ -117,6 +136,27 @@ function check(d){
   }
  }
  return {err,warn,ok,bad};
+}
+
+// ค่าที่คำนวณต่อจากข้อมูลสายพานยิงทราย: fw=กว้างช่วงรู, clr=ช่องว่างไม่มีรูตรงคลีท, rows=แถวรูต่อช่วงคลีท
+function calcS(d){const clr=d.Bb+2*d.gap,sp=(d.P-clr)/d.hy;return{fw:(d.hn-1)*d.hx,clr,rows:Math.floor(sp+1e-9)+1,rest:(sp-Math.floor(sp+1e-9))*d.hy}}
+function checkS(d,E,warn,ok){
+ const {fw,clr,rows,rest}=calcS(d);let bad=false;const X=(...a)=>{bad=true;E(...a)};
+ if(!Number.isInteger(d.n)||d.n>500) X("จำนวนคลีทต้องเป็นจำนวนเต็ม 1 ถึง 500","n");
+ if(!Number.isInteger(d.hn)||d.hn<2||d.hn>500) X("จำนวนรูต่อแถวต้องเป็นจำนวนเต็ม 2 ถึง 500","hn");
+ if(d.Cl>d.W) X("คลีทยาวเกินหน้ากว้างสายพาน","Cl");
+ if(fw+d.hd>d.W) X(`ช่วงรูกว้าง ${num(fw)} มม. เกินหน้ากว้างสายพาน`,"hn","hx");
+ if(d.Bt>d.Bb) X("ยอดคลีทต้องไม่กว้างกว่าฐาน","Bt");
+ if(d.Ch*2>=d.Cl) X("ระยะปาดปลายมากเกินความยาวคลีท","Ch");
+ if(d.hd>=d.hx||d.hd>=d.hy) X("รูโตกว่าระยะห่างรู รูจะชนกัน","hd");
+ if(d.gap<d.hd/2) X("รูแถวแรกทับฐานคลีท เพิ่มระยะจากขอบฐาน","gap");
+ if(clr>d.P) X(`Pitch ต้องไม่น้อยกว่าช่องว่างตรงคลีท ${num(clr)} มม.`,"P");
+ if(bad) return;
+ const real=d.L/d.n,sum=`คลีท ${num(d.n)} × ${num(d.P)} = ${num(d.n*d.P)} มม. ความยาวสายพาน ${num(d.L)} มม. ระยะเฉลี่ยจริง ${num(real)} มม.`;
+ if(Math.abs(real-d.P)<=d.Pt+1e-9) ok.push(`${sum} อยู่ในพิกัด ${num(d.P)} ± ${num(d.Pt)}`);
+ else warn.push(`${sum} เกินพิกัด ${num(d.P)} ± ${num(d.Pt)} ตรวจจำนวนคลีทหรือ Pitch`);
+ if(rest<1e-6) ok.push(`รูลงตัว ${num(rows)} แถวต่อช่วง รวม ${num(d.n)} ช่วง × ${num(rows)} แถว × ${num(d.hn)} รู = ${num(d.n*rows*d.hn)} รู`);
+ else warn.push(`แถวรูไม่ลงตัว เหลือเศษ ${num(rest)} มม. ต่อช่วง (${num(rows)} แถว) หากต้องการให้สองข้างคลีทเท่ากัน ใช้ระยะจากขอบฐาน ${num(d.gap+rest/2)} มม.`);
 }
 
 /* ---------- เครื่องมือวาด (หน่วยในแผ่น: 1520 x 1075 = A4 แนวนอน) ---------- */
@@ -180,11 +220,12 @@ function topView(d){
  return {s,miss};
 }
 
-/* ---------- ภาพตัดบั้ง ใช้สเกลมาตรฐานที่ใส่กรอบได้ ---------- */
-function section(d){
- const list=[[2,1],[1,1],[1,2],[1,5],[1,10],[1,20]];
+/* ---------- ภาพตัดบั้ง/คลีท ใช้สเกลมาตรฐานที่ใส่กรอบได้ ---------- */
+const list=[[2,1],[1,1],[1,2],[1,3],[1,5],[1,10],[1,20]];
+function section(d,cx=870,yb=332,name="AU"){
+ const noT=!(d.T>0); if(noT)d={...d,T:d.H*.7}; // ไม่ระบุความหนา: วาดพอเห็นรูป ไม่ใส่ตัวเลข
  const [a,b]=list.find(([a,b])=>d.Bb*U*a/b<=130&&(d.H+d.T)*U*a/b<=115)||list.at(-1);
- const k=U*a/b,cx=870,yb=332,w=Math.max(110,d.Bb*k+72),h=d.H*k,t=d.T*k,B=d.Bb*k/2,Tt=d.Bt*k/2;
+ const k=U*a/b,w=Math.max(110,d.Bb*k+72),h=d.H*k,t=d.T*k,B=d.Bb*k/2,Tt=d.Bt*k/2;
  const x0=cx-w/2,x1=cx+w/2,o=[[x0,yb],[cx-B,yb],[cx-Tt,yb-h],[cx+Tt,yb-h],[cx+B,yb],[x1,yb],[x1,yb+t],[x0,yb+t]];
  let s=`<defs><pattern id="ha" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V13" stroke="#111" stroke-width="1.6"/></pattern></defs>`;
  s+=pa(poly(o,1),'fill="url(#ha)"');
@@ -192,8 +233,8 @@ function section(d){
  // ขนาดฐาน อยู่ใต้หน้าตัด
  const y=yb+t+34;
  s+=ln(cx-B,yb+4,cx-B,y+6,'class="t"')+ln(cx+B,yb+4,cx+B,y+6,'class="t"')+ln(cx-B,y,cx+B,y,'class="t"')+arrow(cx-B,y,Math.PI)+arrow(cx+B,y,0)+tx(cx,y-6,num(d.Bb));
- s+=dimV(yb,yb+t,x1+30,x1+4,num(d.T));
- return s+tx(cx,y+34,"SECTION AU-AU",14)+tx(cx,y+52,`SCALE ${a} : ${b}`,14);
+ if(!noT)s+=dimV(yb,yb+t,x1+30,x1+4,num(d.T));
+ return s+tx(cx,y+34,`SECTION ${name}-${name}`,14)+tx(cx,y+52,`SCALE ${a} : ${b}`,14);
 }
 
 /* ---------- วงสายพาน 3 มิติ (ไอโซเมตริก, ภาพประกอบ ไม่ใช่สเกล) ---------- */
@@ -214,6 +255,10 @@ function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
   for(let t=-wc/2*tan;t<T;t+=pitch)for(const g of[-1,1]){let r=[];
    for(let i=0;i<=40;i++){const v=wc/2*i/40,u=t+v*tan;if(u>=0&&u<=T){const[x,z]=at(u);r.push(pr(x,W/2+g*v,z))}}
    if(r.length>1)L.push([r,0,'stroke-width="2.6"'])}}
+ if(o.holes){const{n,cl,fw}=o.holes,step=(4*H+2*Math.PI*R)/n,b=.025;
+  const row=(t,w,a)=>{if(t<0||t>T)return;const[x,z]=at(t);L.push([[pr(x,(W-w)/2,z),pr(x,(W+w)/2,z)],0,a])};
+  for(let c=-step/2;c<T+step;c+=step){row(c-b,cl,"");row(c+b,cl,"");
+   for(let t=c+.08;t<=c+step-.079;t+=.036)row(t,fw,'stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 3.2"')}}
  if(o.line==="full")L.push([run(W/2,0,T),0,'stroke-width="3.4"']);
  if(o.line==="top")L.push([run(W/2,T1+2*H*.2,T1+2*H*.8),0,'stroke-width="3.4"']);
  L.push([ring(R),1,'fill="#fff"'],[ring(R*.86),1,""]);
@@ -226,6 +271,70 @@ function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
 function iso(d){
  const r=d.P/d.W,pitch=Math.max(.06,Math.min(r,.8));
  return band([812,600,262,215],{H:.95,R:.3,W:1,cle:{pitch,wc:d.Wc/d.W,tan:1/Math.tan(d.A*Math.PI/360)}});
+}
+
+/* ---------- สายพานยิงทราย: มุมบน + รายละเอียดคลีท/รู ---------- */
+function shotBlast(d){
+ const {fw,clr,rows}=calcS(d),x0=255,x1=495,cx=375,k=(x1-x0)/d.W,y0=268,full=560;
+ const broken=d.L*k>full,y1=broken?y0+full:y0+d.L*k,b0=600,b1=608;
+ const p=(broken?d.P:d.L/d.n)*k,fx=fw*k/2,lx=d.Cl*k/2,g=clr*k/2,hb=d.Bb*k/2,ht=d.Bt*k/2,ch=d.Ch*k;
+ // c = ศูนย์กลางคลีทตัวแรก; เริ่มห่างปลายครึ่ง Pitch ทั้งสองปลาย
+ const part=(c,from,to)=>{let o="";const vis=[];
+  for(let y=c;y<to+p;y+=p){
+   for(let i=0;i<Math.min(rows,3000);i++){const q=y+g+i*d.hy*k;if(q>to)break;
+    if(q>=from)o+=ln(cx-fx,q,cx+fx+.4,q,`stroke-width="${f(Math.max(1.5,d.hd*k))}" stroke-linecap="round" stroke-dasharray="0 ${(d.hx*k).toFixed(4)}"`)}
+   if(y+hb<from||y-hb>to)continue; if(y-hb>=from&&y+hb<=to)vis.push(y);
+   o+=`<rect x="${f(cx-lx)}" y="${f(y-hb)}" width="${f(2*lx)}" height="${f(2*hb)}" fill="#fff"/>`+(ht<hb||ch>0?pa(`M${f(cx-lx)} ${f(y-hb)}L${f(cx-lx+ch)} ${f(y-ht)}H${f(cx+lx-ch)}L${f(cx+lx)} ${f(y-hb)}M${f(cx-lx)} ${f(y+hb)}L${f(cx-lx+ch)} ${f(y+ht)}H${f(cx+lx-ch)}L${f(cx+lx)} ${f(y+hb)}M${f(cx-lx+ch)} ${f(y-ht)}V${f(y+ht)}M${f(cx+lx-ch)} ${f(y-ht)}V${f(y+ht)}`,'stroke-width=".8"'):"")}
+  return {o,vis}};
+ const up=part(y0-p/2,y0,broken?b0:y1);
+ let c=y1+p/2;while(c>b1-p)c-=p;
+ const lo=broken?part(c,b1,y1):{o:"",vis:[]};
+ const clip=(id,a,b)=>`<clipPath id="${id}"><rect x="${x0}" y="${a}" width="${x1-x0}" height="${b-a}"/></clipPath>`;
+ let s=`<defs>${clip("cu",y0,broken?b0:y1)}${clip("cl",b1,Math.max(b1,y1))}<clipPath id="cd"><circle cx="650" cy="122" r="44"/></clipPath></defs>`+tx(375,84,"ภาพมุมมองด้านบน",20);
+ s+=`<g clip-path="url(#cu)">${up.o}</g><g clip-path="url(#cl)">${lo.o}</g>`;
+ if(broken)s+=pa(`M${x0} ${b0}V${y0}H${x1}V${b0}M${x0} ${b1}V${y1}H${x1}V${b1}`)+ln(239,b0,511,b0,'stroke-dasharray="9 5"')+ln(239,b1,511,b1,'stroke-dasharray="9 5"');
+ else s+=pa(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`);
+ // ขนาดแนวนอน
+ const edge=(a,y,yo,m)=>{const o=cx-a,q=cx+a,v=(x)=>ln(x,yo,x,y+(yo>y?-6:6),'class="t"');if(m<=0)return"";
+  return v(x0)+v(x1)+v(o)+v(q)+ln(x0-24,y,o+22,y,'class="t"')+arrow(x0,y,0)+arrow(o,y,Math.PI)+tx(x0-15,y-5,num(m),17)+ln(q-22,y,x1+24,y,'class="t"')+arrow(q,y,0)+arrow(x1,y,Math.PI)+tx(x1+16,y-5,num(m),17)};
+ s+=dimH(x0,x1,166,y0-4,`${num(d.W)} ± ${num(d.Wt)}`,19)+dimH(cx-fx,cx+fx,206,y0-4,num(fw),19)+edge(fx,247,y0-4,(d.W-fw)/2);
+ s+=edge(lx,y1+24,y1+3,(d.W-d.Cl)/2)+ln(cx-lx,y1+3,cx-lx,y1+61,'class="t"')+ln(cx+lx,y1+3,cx+lx,y1+61,'class="t"')+ln(cx-lx,y1+55,cx+lx,y1+55,'class="t"')+arrow(cx-lx,y1+55,Math.PI)+arrow(cx+lx,y1+55,0)+tx(cx,y1+49,num(d.Cl),19)+tx(cx,y1+76,"คลีทยาว",18);
+ s+=dimV(y0,y1,180,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+tx(208,(y0+y1)/2,"(ความยาวสายพานวงรอบใน)",18,{r:-90,max:y1-y0});
+ // ขนาดแคบแนวตั้ง: ลูกศรชี้เข้า ตัวเลขอยู่เหนือลูกศร
+ const small=(a,b,x,xo,t)=>ln(xo,a,x+6,a,'class="t"')+ln(xo,b,x+6,b,'class="t"')+ln(x,a-22,x,a,'class="t"')+ln(x,b,x,b+22,'class="t"')+arrow(x,a,Math.PI/2)+arrow(x,b,-Math.PI/2)+tx(x-5,a-24,t,15,{r:-90,a:"start"});
+ const v=up.vis,miss=v.length<2,all=broken?lo.vis:v.slice(3);
+ if(!miss){const a=v[0],b=v[1],t=`(${num(d.P)} ± ${num(d.Pt)}) x (คลีท ${num(d.n)} ชิ้น)`,m=(a+b)/2;
+  s+=ln(cx+lx+4,a,616,a,'class="t"')+ln(cx+lx+4,b,616,b,'class="t"')+(b-a>50?ln(610,a,610,m-14,'class="t"')+ln(610,m+12,610,b,'class="t"')+tx(612,m+5,t,18,{max:210}):ln(610,a,610,b,'class="t"')+tx(622,m+5,t,18,{a:"start",max:170}))+arrow(610,a,-Math.PI/2)+arrow(610,b,Math.PI/2)}
+ // AL-AL ตัดขวางคลีท
+ if(v.length){const y=v[0],x=cx-8;for(const h of[-1,1]){const q=y+h*(hb+5);s+=ln(x,q-h*4,x,q+h*3,'stroke-width="2.4"')+ln(x,q+h*3,x-14,q+h*3,'class="t"')+arrow(x-14,q+h*3,Math.PI)+tx(x-28,q+h*3+(h>0?9:2),"AL",13)}}
+ const y2=v[2]??v[0]; if(y2)s+=small(y2-g,y2+g,545,cx+fx+4,num(clr));
+ if(all.length&&y2!==all[0]){s+=small(all[0]+hb,all[0]+g,540,cx+fx+4,num(d.gap));if(all[1])s+=small(all[1]-g,all[1]-hb,540,cx+fx+4,num(d.gap))}
+ // วงขยาย AO และเส้นชี้จำนวนรู
+ const ya=miss?y0+20:v[1]+Math.min(p/2,g+4*d.hy*k);
+ s+=`<circle cx="${f(cx+fx-2)}" cy="${f(ya)}" r="8"/>`+tx(x1+15,ya+5,"AO",13);
+ const yl=all[0]?Math.min(y1-6,all[0]+g+28):y1-12;
+ s+=ln(cx+fx,yl,726,yl,'class="t"')+arrow(cx+fx,yl,Math.PI)+tx(646,yl-7,`เจาะรู ${num(d.hn)} รู/แถว`,18,{max:155});
+ // ภาพด้านปลาย + วงขยายปาดปลายคลีท
+ const eh=Math.max(4,d.H*k),et=4,ey=122;
+ s+=`<rect x="${x0}" y="${ey}" width="${x1-x0}" height="${et}"/>`+pa(poly([[cx-lx,ey],[cx-lx+ch,ey-eh],[cx+lx-ch,ey-eh],[cx+lx,ey]]))+`<circle cx="${f(cx+lx-ch/2)}" cy="${ey-1}" r="8"/>`+ln(cx+lx-ch/2+8,ey-1,606,ey-1,'class="t"');
+ const m=26/Math.max(d.Ch,d.H),cw=d.Ch*m,hh=d.H*m,ax=650-cw/2,at=122-hh/2+4,ab=at+hh;
+ s+=`<circle cx="650" cy="122" r="44"/><g clip-path="url(#cd)">`+pa(`M600 ${f(at)}H${f(ax)}L${f(ax+cw)} ${f(ab)}M600 ${f(ab)}H700M600 ${f(ab+16)}H700`)+"</g>";
+ if(d.Ch>0)s+=dimH(ax,ax+cw,at-14,at-2,num(d.Ch),14);
+ s+=ln(ax+4,at,720,at,'class="t"')+ln(696,ab,720,ab,'class="t"')+ln(714,at-18,714,ab+18,'class="t"')+arrow(714,at,Math.PI/2)+arrow(714,ab,-Math.PI/2)+tx(709,at-14,num(d.H),14,{r:-90,a:"start"});
+ // ภาพตัดคลีท + กรอบหมายเหตุ
+ s+=section(d,836,262,"AL");
+ const notes=[`- ความยาวคลีท ${num(d.Cl)} mm.`,`- ${num(d.Bb)} x ${num(d.Bt)} x ${num(d.H)}`,"  (ฐาน x ยอด x สูง)",...(d.note?(d.note.length>22&&d.note.includes(" ")?[`- ${d.note.slice(0,d.note.indexOf(" "))}`,`  ${d.note.slice(d.note.indexOf(" ")+1)}`]:[`- ${d.note}`]):[]),...(d.mold?[`- โค้ดแม่พิมพ์ "${d.mold}"`]:[])];
+ s+=`<rect x="958" y="180" width="192" height="${notes.length*26+18}" stroke-dasharray="14 4 3 4"/>`+notes.map((t,i)=>tx(968,206+i*26,t,17,{a:"start",max:174,x:'xml:space="preserve"'})).join("");
+ // DETAIL AO: รู 3 x 3
+ const [a,b]=list.find(([a,b])=>2*Math.max(d.hx,d.hy)*U*a/b<=90)||list.at(-1),q=U*a/b,dx=d.hx*q,dy=d.hy*q,ox=930,oy=500,rr=Math.hypot(dx,dy)+d.hd*q/2+8,hr=d.hd*q/2;
+ s+=`<circle cx="${ox}" cy="${oy}" r="${f(rr)}"/>`;
+ for(const i of[-1,0,1])for(const j of[-1,0,1])s+=`<circle cx="${f(ox+i*dx)}" cy="${f(oy+j*dy)}" r="${f(hr)}"/>`;
+ s+=dimH(ox-dx,ox,oy-rr-16,oy-dy-hr,num(d.hx))+dimV(oy-dy,oy,ox-rr-18,ox-dx-hr,num(d.hy));
+ const lx2=ox+rr+22;
+ s+=ln(ox+dx+hr,oy,lx2,oy+14,'class="t"')+arrow(ox+dx+hr,oy,Math.PI+.15)+ln(lx2,oy+14,lx2+56,oy+14,'class="t"')+tx(lx2+28,oy+8,`Ø ${num(d.hd)}`,20,{max:60});
+ s+=tx(ox,oy+rr+22,"DETAIL AO",14)+tx(ox,oy+rr+40,`SCALE ${a} : ${b}`,14);
+ s+=band([800,650,270,200],{H:.8,R:.27,W:1.1,holes:{n:Math.min(d.n,14),cl:1.1*d.Cl/d.W,fw:1.1*fw/d.W}});
+ return {s,miss};
 }
 
 /* ---------- แผงวิธีวัด / วิธีเก็บ ---------- */
@@ -273,15 +382,15 @@ function side(){
 function title(d){
  const L=(x,y,s,max,z=16)=>tx(x,y,s,z,{a:"start",max});
  let s=pa("M45 1030V927H546M45 975H546M133 927V1030M259 927V1030M330 927V1030M401 927V1030M472 927V1030M401 951H472M441 927V975");
- s+=tx(89,963,`${num(d.W)} ± ${num(d.Wt)}`,15,{max:82})+tx(196,963,`${num(d.L)} ± ${num(d.Lt)}`,15,{max:120})+tx(365,963,num(d.T),15,{max:62})+
+ s+=tx(89,963,`${num(d.W)} ± ${num(d.Wt)}`,15,{max:82})+tx(196,963,`${num(d.L)} ± ${num(d.Lt)}`,15,{max:120})+tx(365,963,d.T>0?num(d.T):"",15,{max:62})+
   tx(421,945,"บน",14)+tx(421,969,"ล่าง",14)+tx(456,945,d.ct,14,{max:28})+tx(456,969,d.cb,14,{max:28})+tx(509,963,d.grade,15,{max:68});
  s+=[[89,["หน้ากว้าง","(มม.)"]],[196,["ความยาวสายพาน","รอบใน","(มม.)"]],[365,["หนารวม","(มม.)"]],[436,["Cover","(มม.)"]],[509,["เกรดยาง"]]].map(([x,a])=>a.map((t,i)=>tx(x,(a.length==3?992:a.length==2?1001:1010)+i*17,t,14.5,{max:110})).join("")).join("");
  s+=pa("M546 1030V912Q546 873 585 873H1459M683 873V1030M1115 873V1030M683 905H1459M683 937H1459M683 968H1459M683 995H1115M791 968V1030M899 968V1030M1006 968V1030");
  if(/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[\w+/=]+$/.test(d.logo||"")) s+=`<image href="${d.logo}" x="568" y="880" width="94" height="94" preserveAspectRatio="xMidYMid meet"/>`;
  s+=tx(615,1002,d.co1,15,{max:128})+tx(615,1022,d.co2,15,{max:128});
- s+=L(693,896,`รหัสเอกสาร : ${d.code}`,412)+L(693,928,"ชนิดสายพาน  :  V-Shaped conveyor belt",300)+tx(1106,928,`(CV${num(d.Wc).replace(/,/g,"")}/${num(d.H)})`,16,{a:"end",max:100})+L(693,960,`ชื่อลูกค้า : ${d.cust}`,412);
+ s+=L(693,896,`รหัสเอกสาร : ${d.code}`,412)+L(693,928,`ชนิดสายพาน  :  ${type==="S"?"Rubber shot blast belt":"V-Shaped conveyor belt"}`,300)+(type==="S"?"":tx(1106,928,`(CV${num(d.Wc).replace(/,/g,"")}/${num(d.H)})`,16,{a:"end",max:100}))+L(693,960,`ชื่อลูกค้า : ${d.cust}`,412);
  s+=["วันที่เขียนแบบ","ผู้เขียนแบบ","ผู้ตรวจสอบ","ผู้อนุมัติ"].map((t,i)=>tx([737,845,952,1060][i],988,t,15,{max:98})).join("")+tx(737,1019,fdate(d.drawn),15)+tx(845,1019,d.by,15,{max:98});
- return s+L(1123,896,`ชื่อเอกสาร : ลล. บั้งไม่มีขอบ (บั้งสูง ${num(d.H)} มม.)`,328)+L(1123,928,`แก้ไขครั้งที่ : ${d.rev}`,328)+L(1123,960,`วันที่ประกาศใช้ : ${fdate(d.issued)}`,328)+L(1123,989,"ลูกค้า",80);
+ return s+L(1123,896,`ชื่อเอกสาร : ${type==="S"?d.doc:`ลล. บั้งไม่มีขอบ (บั้งสูง ${num(d.H)} มม.)`}`,328)+L(1123,928,`แก้ไขครั้งที่ : ${d.rev}`,328)+L(1123,960,`วันที่ประกาศใช้ : ${fdate(d.issued)}`,328)+L(1123,989,"ลูกค้า",80);
 }
 function watermark(t){
  if(!t)return "";
@@ -294,11 +403,11 @@ function render(){
  document.querySelectorAll("#fields input").forEach(i=>i.classList.toggle("bad",c.bad.has(i.name)));
  $("print").disabled=c.err.length>0;
  if(!c.err.length){
-  const t=topView(D); if(t.miss)c.warn.push("Pitch ยาวเกินช่วงที่แสดงในภาพ จึงไม่มีเส้นบอกระยะห่างบั้งในแบบ");
-  $("sheet").innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1075" font-family='Sarabun,"TH Sarabun New","Noto Sans Thai","Leelawadee UI",Tahoma,Loma,sans-serif' role="img" aria-label="แบบสายพานบั้ง V">
+  const S=type==="S",t=S?shotBlast(D):topView(D); if(t.miss)c.warn.push(`ในภาพแสดง${S?"คลีท":"บั้ง"}ไม่ถึง 2 ตัว จึงไม่มีเส้นบอก Pitch ในแบบ`);
+  $("sheet").innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1075" font-family='Sarabun,"TH Sarabun New","Noto Sans Thai","Leelawadee UI",Tahoma,Loma,sans-serif' role="img" aria-label="${TYPES[type].name}">
   <style>path,line,rect,circle,ellipse{stroke-linejoin:round}.t{stroke-width:1}</style>
   <rect width="1520" height="1075" fill="#fff"/>${watermark(D.wm)}
-  <g fill="none" stroke="#111" stroke-width="1.5"><rect x="42" y="53" width="1417" height="977"/><g class="art">${t.s}${section(D)}${iso(D)}${side()}${title(D)}</g></g></svg>`;
+  <g fill="none" stroke="#111" stroke-width="1.5"><rect x="42" y="53" width="1417" height="977"/><g class="art">${t.s}${S?"":section(D)+iso(D)}${side()}${title(D)}</g></g></svg>`;
   document.querySelectorAll("#sheet text").forEach(e=>{
    if(!e.closest("g[transform]")){e.setAttribute("fill","#111");e.setAttribute("stroke","none")}
    const m=+e.dataset.max,w=m&&e.getComputedTextLength(); if(w>m)e.setAttribute("font-size",f(e.getAttribute("font-size")*m/w))});
@@ -306,16 +415,17 @@ function render(){
  $("sheet").style.opacity=c.err.length?.35:1;
  $("msg").innerHTML=[["err",c.err],["warn",c.warn],["ok",c.ok]].flatMap(([k,a])=>a.map(m=>`<p class="${k}">${esc(m)}</p>`)).join("");
  document.title=(D.code||"belt-drawing")+(D.rev!==""?`_Rev${D.rev}`:"");
- try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}
+ try{localStorage.setItem(TYPES[type].key,JSON.stringify(D));localStorage.setItem("belt-drawing-type",type)}catch{}
 }
 function form(){
- $("fields").innerHTML=GROUPS.map(([g,a])=>`<fieldset><legend>${g}</legend>${a.map(([k,l,,t,w])=>`<label class="${w?"wide":""}">${l}<input name="${k}" type="${t}" ${t=="number"?'step="any" min="0" inputmode="decimal"':t=="file"?'accept="image/png,image/jpeg,image/webp"':""} ${t=="file"?"":`value="${esc(D[k])}"`}></label>`).join("")}${g=="บริษัท"?'<button type="button" id="nologo" class="wide">ลบโลโก้</button>':""}</fieldset>`).join("");
+ $("type").value=type;
+ $("fields").innerHTML=TYPES[type].groups.map(([g,a])=>`<fieldset><legend>${g}</legend>${a.map(([k,l,,t,w])=>`<label class="${w?"wide":""}">${l}<input name="${k}" type="${t}" ${t=="number"?'step="any" min="0" inputmode="decimal"':t=="file"?'accept="image/png,image/jpeg,image/webp"':""} ${t=="file"?"":`value="${esc(Number.isNaN(D[k])?"":D[k])}"`}></label>`).join("")}${g=="บริษัท"?'<button type="button" id="nologo" class="wide">ลบโลโก้</button>':""}</fieldset>`).join("");
  $("nologo").onclick=()=>{D.logo="";form();render()};
 }
 function load(o){ // รับเฉพาะช่องที่รู้จัก
  if(!o||typeof o!=="object"||!("W" in o)||!("L" in o)) throw Error("format");
- const n=fresh();
- for(const [k,,,t] of DEFS) if(k in o) n[k]=t==="number"?(typeof o[k]==="number"?o[k]:NaN):String(o[k]??"");
+ type=o.type==="S"?"S":"V"; const n=fresh();
+ for(const [k,,,t] of defs()) if(k in o) n[k]=t==="number"?(typeof o[k]==="number"?o[k]:NaN):String(o[k]??"");
  if(o.marks&&typeof o.marks==="object") n.marks={...o.marks};
  D=n;
 }
@@ -332,7 +442,11 @@ $("open").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const x=e.target.files[0];e.target.value="";if(!x)return;
  try{load(JSON.parse(await x.text()));form();render()}catch{alert("เปิดไฟล์ไม่ได้: ต้องเป็นไฟล์ .json ที่บันทึกจากโปรแกรมนี้")}};
 $("reset").onclick=()=>{if(confirm("ล้างข้อมูลที่กรอกและกลับเป็นค่าเริ่มต้น? (ข้อมูลบริษัทและโลโก้ยังอยู่)")){const {co1,co2,wm,logo}=D;D={...fresh(),co1,co2,wm,logo};form();render()}};
-try{const s=localStorage.getItem(KEY);if(s)load(JSON.parse(s))}catch{}
+function recall(){try{const s=localStorage.getItem(TYPES[type].key);if(s)load(JSON.parse(s))}catch{}}
+$("type").onchange=e=>{ // แต่ละชนิดจำงานล่าสุดแยกกัน ข้อมูลบริษัทใช้ร่วมกัน
+ const {co1,co2,wm,logo}=D;type=e.target.value;D=fresh();recall();Object.assign(D,{co1,co2,wm,logo});form();render()};
+try{type=localStorage.getItem("belt-drawing-type")==="S"?"S":"V"}catch{}
+D=fresh();recall();
 form();render();
 </script>
 </body>
