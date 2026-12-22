@@ -72,6 +72,7 @@ const size=(W,Wt,L,Lt,T,grade)=>["ขนาดสายพาน (มม.)", [
   ["W","หน้ากว้าง",W,"number"],["Wt","พิกัด ± กว้าง",Wt,"number"],
   ["L","ความยาววงรอบใน",L,"number"],["Lt","พิกัด ± ยาว",Lt,"number"],
   T===null?["T","หนารวม (เว้นว่างได้)",NaN,"number",0,"opt"]:["T","หนารวม (ไม่รวมบั้ง)",T,"number"],["grade","เกรดยาง",grade,"text"],
+  ["ply","ชั้นผ้า (จำนวนชั้น)",NaN,"number",0,"opt"],["fab","เบอร์ผ้า","","text"],
   ["ct","Cover บน","","text"],["cb","Cover ล่าง","","text"]]];
 const titleGroup=(code,doc)=>["กรอบชื่อแบบ", [
   ["code","รหัสเอกสาร",code,"text"],["rev","แก้ไขครั้งที่","0","text"],
@@ -127,6 +128,7 @@ function check(d){
   const zero=["Wt","Lt","Pt","Ch"].includes(k)||(type==="B"&&k==="n");
   if(typeof d[k]!=="number"||!isFinite(d[k])||(zero?d[k]<0:d[k]<=0)) E(`${label}: ใส่ตัวเลข${zero?"ตั้งแต่ 0":"มากกว่า 0"}`,k);
  }
+ if(d.ply>0&&!Number.isInteger(d.ply)) E("ชั้นผ้าต้องเป็นจำนวนเต็ม","ply");
  if(type!=="V"){if(!err.length)(type==="S"?checkS:checkB)(d,E,warn,ok);return {err,warn,ok,bad}}
  if(!err.length){
   if(!Number.isNaN(d.n)&&!Number.isInteger(d.n)) E("จำนวนบั้งต้องเป็นจำนวนเต็ม","n");
@@ -471,10 +473,11 @@ function side(){
 /* ---------- ตารางล่าง + กรอบชื่อแบบ ---------- */
 function title(d){
  const L=(x,y,s,max,z=16)=>tx(x,y,s,z,{a:"start",max});
- let s=pa("M45 1030V927H546M45 975H546M133 927V1030M259 927V1030M330 927V1030M401 927V1030M472 927V1030M401 951H472M441 927V975");
+ let s=pa("M45 1030V927H546M45 975H546M133 927V1030M259 927V1030M330 927V1030M401 927V1030M472 927V1030M259 951H330M401 951H472M441 927V975");
  s+=tx(89,963,`${num(d.W)} ± ${num(d.Wt)}`,15,{max:82})+tx(196,963,`${num(d.L)} ± ${num(d.Lt)}`,15,{max:120})+tx(365,963,d.T>0?num(d.T):"",15,{max:62})+
+  tx(294.5,945,d.ply>0?`${num(d.ply)} ชั้น`:"",14,{max:64})+tx(294.5,969,d.fab,14,{max:64})+
   tx(421,945,"บน",14)+tx(421,969,"ล่าง",14)+tx(456,945,d.ct,14,{max:28})+tx(456,969,d.cb,14,{max:28})+tx(509,963,d.grade,15,{max:68});
- s+=[[89,["หน้ากว้าง","(มม.)"]],[196,["ความยาวสายพาน","รอบใน","(มม.)"]],[365,["หนารวม","(มม.)"]],[436,["Cover","(มม.)"]],[509,["เกรดยาง"]]].map(([x,a])=>a.map((t,i)=>tx(x,(a.length==3?992:a.length==2?1001:1010)+i*17,t,14.5,{max:110})).join("")).join("");
+ s+=[[89,["หน้ากว้าง","(มม.)"]],[196,["ความยาวสายพาน","รอบใน","(มม.)"]],[294.5,["ชั้นผ้า","เบอร์ผ้า"]],[365,["หนารวม","(มม.)"]],[436,["Cover","(มม.)"]],[509,["เกรดยาง"]]].map(([x,a])=>a.map((t,i)=>tx(x,(a.length==3?992:a.length==2?1001:1010)+i*17,t,14.5,{max:x===294.5?66:110})).join("")).join("");
  s+=pa("M546 1030V912Q546 873 585 873H1459M683 873V1030M1115 873V1030M683 905H1459M683 937H1459M683 968H1459M683 995H1115M791 968V1030M899 968V1030M1006 968V1030");
  if(/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[\w+/=]+$/.test(d.logo||"")) s+=`<image href="${d.logo}" x="568" y="880" width="94" height="94" preserveAspectRatio="xMidYMid meet"/>`;
  s+=tx(615,1002,d.co1,15,{max:128})+tx(615,1022,d.co2,15,{max:128});
@@ -577,6 +580,7 @@ function dxfSheet(){
 // ตัวสายพานขนาดจริงเต็มความยาว: จุด (0,0) = มุมล่างซ้าย, y=L คือปลายบนของแบบ
 function dxfFull(d){
  const o=dxf(),W=d.W,L=d.L,cx=W/2,R=(l,pts)=>o.poly(l,pts.map(([x,y])=>[x,L-y]),true),notes=[`BELT ${num(W)} x ${num(L)} mm (1:1)`];
+ if(d.ply>0||d.fab)notes.push(`PLY ${d.ply>0?num(d.ply):"-"}, FABRIC ${d.fab||"-"}`);
  R("OUTLINE",[[0,0],[W,0],[W,L],[0,L]]);
  if(type==="S"){
   const {rows,fw}=calcS(d),p=L/d.n,gap=(p-d.Bb-(rows-1)*d.hy)/2;
