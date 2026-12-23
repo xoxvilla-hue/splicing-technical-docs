@@ -1,0 +1,38 @@
+# path ทั้งหมดในไฟล์นี้นับจากโฟลเดอร์ belt_glue_qc
+
+camera:
+  type: webcam          # webcam | gige (gige = เฟส 2 ยังไม่เปิดใช้)
+  source: 0             # 0 = กล้องตัวแรก, 1 = ตัวที่สอง หรือใส่ path ไฟล์วิดีโอ
+  width: 1920
+  height: 1080
+
+image:
+  # ส่วนของภาพที่ใช้ตรวจ [ซ้าย, บน, ขวา, ล่าง] เป็นสัดส่วน 0-1
+  # ตัดพื้น/โต๊ะ/ขอบสายพานออก เช่น [0.1, 0.05, 0.9, 0.95]
+  # แก้ค่านี้หรือ size แล้วต้องเทรนใหม่
+  roi: [0.0, 0.0, 1.0, 1.0]
+  size: 256             # 384 เห็นจุดเล็กได้ดีขึ้น แต่เทรนนานขึ้นมาก ควรทำบน GPU หรือ Colab
+
+train:
+  normal_dir: dataset/normal
+  abnormal_dir: dataset/abnormal    # ใช้วัดผลอย่างเดียว ไม่ได้ใช้เทรน
+  backbone: resnet18                # เฟส 2 บน GPU ลอง wide_resnet50_2
+  backbone_weights: ""              # ว่าง = โหลดจากเน็ตครั้งแรก, หรือ path ไฟล์ .safetensors สำหรับเครื่องที่ไม่มีเน็ต
+  coreset_ratio: 0.02               # สัดส่วน feature ที่เก็บไว้ มากขึ้น = ละเอียดขึ้นแต่ช้าลง
+  holdout_ratio: 0.2                # แบ่งภาพดีไว้ตั้งเกณฑ์ ไม่ใช้เทรน
+
+model_path: models/patchcore.pt
+
+decision:
+  # 1.0 = เกณฑ์ที่ train.py ตั้งจากภาพดี ต่ำกว่า 1 = เข้มขึ้น, สูงกว่า 1 = ผ่อนลง
+  threshold: 1.0
+  # พื้นที่ผิดปกติรวมกี่ % ของภาพจึงจะ FAIL
+  min_defect_area_pct: 0.1
+
+logging:
+  dir: logs
+  csv: logs/qc_result.csv
+  save_pass_images: false           # true = เก็บภาพ PASS ด้วย (ใช้พื้นที่ดิสก์มากขึ้น)
+
+live:
+  interval_sec: 2

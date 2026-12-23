@@ -1,0 +1,13 @@
+# ทดสอบกับ Python 3.11
+# ไม่ใส่ opencv-python: anomalib ติดตั้ง opencv-python-headless ให้แล้ว (โมดูล cv2 ตัวเดียวกัน)
+# ถ้าติดตั้งทั้งสองตัว ไฟล์จะทับกันและ cv2 อาจพัง
+anomalib==2.9.1
+opencv-python-headless==5.1.0.95
+torch==2.16.0
+torchvision==0.29.2
+timm==1.0.32
+streamlit==1.69.0
+pandas==3.1.2
+pyyaml==6.0.5
+numpy==2.4.6
+pillow==13.0.0

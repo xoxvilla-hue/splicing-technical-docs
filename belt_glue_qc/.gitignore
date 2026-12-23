@@ -1,0 +1,8 @@
+# ภาพหน้างาน โมเดล และผลตรวจ เป็นข้อมูลภายในโรงงาน ห้ามขึ้น Git
+dataset/*/*
+models/*
+logs/*
+!.gitkeep
+!dataset/*/.gitkeep
+.venv/
+__pycache__/
