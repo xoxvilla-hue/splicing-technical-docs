@@ -45,7 +45,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
-<main id="view"><div id="sheet"></div><p>แตะช่อง □ ○ ในแบบเพื่อเลือกวิธีวัด และแตะเครื่องหมายใต้รูปวิธีเก็บเพื่อสลับ ✓ / ✗ / ว่าง</p></main>
+<main id="view"><div id="sheet"></div><p>แตะช่อง □ ○ ในแบบเพื่อเลือกวิธีวัด และแตะเครื่องหมายใต้รูปวิธีเก็บเพื่อสลับ ✓ / ✗ / ว่าง · แตะข้อความ "ความยาวสายพาน…" ข้างสายพานเพื่อสลับ วงรอบใน / วงรอบนอก</p></main>
 <form id="panel" onsubmit="return false">
 <h1>โปรแกรมเขียนแบบสายพาน</h1>
 <label style="margin-bottom:12px">ชนิดสายพาน<select id="type"><option value="V">บั้ง V (ไม่มีขอบ)</option><option value="S">ยิงทราย เจาะรู + คลีทตรง</option><option value="Z">ยิงทราย เจาะรูสลับ + คลีทตรง</option><option value="B">ยิงทราย เจาะรูสลับ ไม่มีคลีท</option></select></label>
@@ -275,7 +275,7 @@ function topView(d){
  let e=apex0-rise; while(e<y0+2) e+=p;
  const lim=broken?b0:y1; let miss=false;
  if(e+p<=lim) s+=dimV(e,e+p,x1+63,c1+4,num(d.P)); else miss=true;
- s+=dimV(y0,y1,169,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+tx(194,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0});
+ s+=dimV(y0,y1,169,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+`<g class="tap" data-side="1">${tx(194,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0})}</g>`;
  // แนวตัด AU-AU ตั้งฉากกับบั้ง
  const qx=cx+d.Wc*k*.23,dq=(qx-cx)/Math.tan(half);
  let q=apex0-dq; while(q<y0+Math.min(190,(lim-y0)/2)) q+=p;
@@ -304,7 +304,7 @@ function section(d,cx=870,yb=332,name="AU"){
 }
 
 /* ---------- วงสายพาน 3 มิติ (ไอโซเมตริก, ภาพประกอบ ไม่ใช่สเกล) ---------- */
-function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
+function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,holes,dots}
  const {H,R,W}=o,c=Math.cos(Math.PI/6),pr=(x,y,z)=>[(x-y)*c,-(x+y)/2-z];
  const q=Math.PI/4,T1=R*q,T2=T1+2*H,T=T2+R*3*q;
  const at=t=>{ // จุดบนผิวนอกช่วงที่มองเห็น
@@ -315,8 +315,6 @@ function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
  const ring=(r)=>{const p=[];for(let i=0;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40;p.push(pr(H+r*Math.cos(a),0,r*Math.sin(a)))}
   for(let i=0;i<=40;i++){const a=Math.PI/2+Math.PI*i/40;p.push(pr(-H+r*Math.cos(a),0,r*Math.sin(a)))}return p};
  const L=[]; // [จุด, ปิดเส้น, คุณสมบัติ]
- if(o.shaft){const g=[...run(0,0,T),...run(W,0,T).reverse()],inside=([x,y])=>g.reduce((c,[a,b],i)=>{const[u,v]=g.at(i-1);return(b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a?!c:c},false);
-  for(const e of[-H,H]){let y=W;while(y<W*1.35&&inside(pr(e,y,0)))y+=.01;if(y<W*1.35)L.push([[pr(e,y,0),pr(e,W*1.35,0)],0,'stroke-width="4"'])}}
  L.push([[...run(0,0,T),...run(W,0,T).reverse()],1,'fill="#fff"']);
  if(o.cle){const{pitch,wc,tan}=o.cle;
   for(let t=-wc/2*tan;t<T;t+=pitch)for(const g of[-1,1]){let r=[];
@@ -327,11 +325,7 @@ function band(box,o){ // box=[x,y,w,h]; o:{H,R,W,cle,line,shaft}
   for(let c=-step/2;c<T+step;c+=step){row(c-b,cl,"");row(c+b,cl,"");
    for(let t=c+.08,i=0;t<=c+step-.079;t+=.036,i++)row(t,alt&&i%2?fw*.97:fw,'stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 3.2"')}}
  if(o.dots)for(let t=.03,i=0;t<T;t+=.042,i++){const[x,z]=at(t),w=o.dots*(i%2?1:.965);L.push([[pr(x,(W-w)/2,z),pr(x,(W+w)/2,z)],0,'stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 4"'])}
- if(o.line==="full")L.push([run(W/2,0,T),0,'stroke-width="3.4"']);
- if(o.line==="top")L.push([run(W/2,T1+2*H*.2,T1+2*H*.8),0,'stroke-width="3.4"']);
  L.push([ring(R),1,'fill="#fff"'],[ring(R*.86),1,""]);
- if(o.line==="in")L.push([[pr(-H*.7,0,-R*.5),pr(H*.7,0,-R*.5)],0,'stroke-width="3.4"']);
- if(o.shaft)for(const e of[-H,H])L.push([[pr(e,0,0),pr(e,-W*.3,0)],0,'stroke-width="4"']);
  const P=L.flatMap(l=>l[0]),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),mx=Math.min(...xs),my=Math.min(...ys),w=Math.max(...xs)-mx,h=Math.max(...ys)-my;
  const k=Math.min(box[2]/w,box[3]/h),ox=box[0]+(box[2]-w*k)/2-mx*k,oy=box[1]+(box[3]-h*k)/2-my*k;
  return L.map(l=>pa(poly(l[0].map(p=>[ox+p[0]*k,oy+p[1]*k]),l[1]),l[2])).join("");
@@ -367,7 +361,7 @@ function shotBlast(d){
   return v(x0)+v(x1)+v(o)+v(q)+ln(x0-24,y,o+22,y,'class="t"')+arrow(x0,y,0)+arrow(o,y,Math.PI)+tx(x0-4,y-5,num(m),17,{a:"end"})+ln(q-22,y,x1+24,y,'class="t"')+arrow(q,y,0)+arrow(x1,y,Math.PI)+tx(x1+4,y-5,num(m),17,{a:"start"})};
  s+=dimH(x0,x1,166,y0-4,`${num(d.W)} ± ${num(d.Wt)}`,19)+dimH(cx-fx,cx+fx,206,y0-4,num(fw),19)+edge(fx,247,y0-4,(d.W-fw)/2);
  s+=edge(lx,y1+24,y1+3,(d.W-d.Cl)/2)+ln(cx-lx,y1+3,cx-lx,y1+61,'class="t"')+ln(cx+lx,y1+3,cx+lx,y1+61,'class="t"')+ln(cx-lx,y1+55,cx+lx,y1+55,'class="t"')+arrow(cx-lx,y1+55,Math.PI)+arrow(cx+lx,y1+55,0)+tx(cx,y1+49,num(d.Cl),19)+tx(cx,y1+76,"คลีทยาว",18);
- s+=dimV(y0,y1,180,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+tx(208,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0});
+ s+=dimV(y0,y1,180,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+`<g class="tap" data-side="1">${tx(208,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0})}</g>`;
  // ขนาดแคบแนวตั้ง: ลูกศรชี้เข้า ตัวเลขอยู่เหนือลูกศร
  const small=(a,b,x,xo,t)=>ln(xo,a,x+6,a,'class="t"')+ln(xo,b,x+6,b,'class="t"')+ln(x,a-22,x,a,'class="t"')+ln(x,b,x,b+22,'class="t"')+arrow(x,a,Math.PI/2)+arrow(x,b,-Math.PI/2)+tx(x-5,a-24,t,15,{r:-90,a:"start"});
  const v=up.vis,miss=v.length<2,all=broken?lo.vis:v.slice(3);
@@ -428,7 +422,7 @@ function staggered(d){
  s+=ln(x0-24,247,cx-a+22,247,'class="t"')+arrow(x0,247,0)+arrow(cx-a,247,Math.PI)+tx(x0-4,242,num(m),17,{a:"end"})+ln(cx+a-22,247,x1+24,247,'class="t"')+arrow(cx+a,247,0)+arrow(x1,247,Math.PI)+tx(x1+4,242,num(m),17,{a:"start"});
  const nr=up.find((q,i)=>i>3&&!q.sp&&(same(d)?q.x>0:q.c===d.hn-1));
  if(nr){const x=cx+nr.x*k-half(nr.c);s+=ln(x0-26,nr.y,x,nr.y,'class="t"')+arrow(x0,nr.y,Math.PI)+arrow(x,nr.y,0)+tx(x0-4,nr.y-4,num(m+d.hx/2),12,{a:"end"})}
- s+=dimV(y0,y1,165,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+tx(193,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0});
+ s+=dimV(y0,y1,165,x0-4,`${num(d.L)} ± ${num(d.Lt)}`,20)+`<g class="tap" data-side="1">${tx(193,(y0+y1)/2,`(ความยาวสายพาน${d.side})`,18,{r:-90,max:y1-y0})}</g>`;
  // ระยะแถวพิเศษ
  const miss=d.n>1&&sp.length<2;
  if(sp.length>1){const p=sp[0].y,q=sp[1].y,x=cx+half(d.sn)+6,c=(p+q)/2,big=q-p>80;
@@ -462,6 +456,21 @@ function mark(id,x,y,round,label){ // ช่องแตะได้
   (on?pa(`M${x-7} ${y-3}L${x-1} ${y+5}L${x+11} ${y-12}`,'stroke="#1238b5" stroke-width="2.6"'):"")+
   (label?tx(x+11,y+6,label,15,{a:"start"}):"")+"</g>";
 }
+// รูปวิธีวัด/วิธีเก็บ: [x, y, สเกล, เส้นบาง, เส้นหนา(สายวัด)] พิกัดลอกจากแบบต้นฉบับ
+const el=(x,y,a,b)=>{const p=a*.5523,q=b*.5523;return`M${x-a} ${y}C${x-a} ${y-q} ${x-p} ${y-b} ${x} ${y-b}C${x+p} ${y-b} ${x+a} ${y-q} ${x+a} ${y}C${x+a} ${y+q} ${x+p} ${y+b} ${x} ${y+b}C${x-p} ${y+b} ${x-a} ${y+q} ${x-a} ${y}Z`};
+const ICONS=[
+ [1158,224,.2,"M213 367L403 253L717 436L528 548ZM213 367L213 375L528 556L640 490M717 436L715 447L650 487","M310 300L640 486"],
+ [1158,224,.2,"M930 333L1060 258C1080 240 1112 250 1114 283M1060 258C1085 262 1100 275 1105 290M1115 264L1145 246M1118 274L1149 256M1085 268L1340 415C1365 428 1373 452 1365 480L1240 552M1340 415C1355 390 1395 412 1392 445C1390 465 1380 470 1369 466M1390 414L1418 398M1393 425L1422 409M1175 490C1212 474 1242 510 1240 552L1195 572"+el(1182,535,25,36)+el(1182,540,10,14)+"M1165 548L1130 570M1160 538L1126 560"+el(912,385,24,33)+el(910,388,10,13)+"M895 400L862 420M890 390L858 409M890 362C898 338 925 325 945 345L968 356L1000 338L1210 458L1180 474M935 413L1150 526M957 402L1045 360M945 398L1155 512","M1040 318L1235 424C1258 418 1256 390 1244 394M1000 400L1150 488C1172 484 1172 460 1158 466"],
+ [1158,224,.2,"M255 937C235 905 215 885 203 903C188 925 205 957 230 970L525 1130C552 1120 547 1078 520 1068L498 1060L545 1037C440 1025 360 970 305 907ZM208 895L365 803C380 799 387 806 397 821C452 902 540 985 660 972C692 978 704 1007 697 1035L530 1130","M285 965L482 1077"],
+ [1158,224,.2,"M1010 1005C975 950 960 913 935 912C913 920 920 957 945 970L1250 1143C1274 1130 1264 1086 1235 1078C1210 1086 1200 1096 1172 1096M930 912L1090 820C1106 817 1113 828 1121 843C1166 925 1200 915 1325 997L1364 1004M1235 1078L1390 990C1417 990 1432 1020 1422 1050L1250 1143"+el(1186,1046,12,14),"M1068 995L1180 1057"],
+ [1158,490,.2,"M205 140C197 170 205 187 235 205L530 374C554 365 552 325 522 310C490 300 460 316 420 298C330 265 270 190 240 150C225 130 210 134 205 140L365 47C380 44 391 53 401 70C452 152 520 217 665 217C701 225 713 255 698 278L530 374","M293 93C370 185 470 265 595 262C621 275 631 300 625 322M595 262L620 228"],
+ [1192,497,.17,"M955 285L1100 200C1130 185 1150 205 1143 233M1147 212L1166 201M1147 222L1168 210M1088 207L1330 345C1352 355 1363 376 1355 398L1190 492M1330 345C1348 315 1387 333 1385 360C1384 385 1370 390 1357 386M1385 342L1405 330M1388 352L1408 341"+el(940,325,20,30)+el(939,327,8,11)+"M925 336L903 350M922 328L900 341"+el(1182,460,25,32)+el(1181,463,9,12)+"M1162 472L1138 487M1158 463L1134 478M955 285L1200 412C1234 425 1245 447 1238 465M1000 330L1165 424M960 350L1158 456M955 345L1025 306","M1025 240L1215 337C1268 362 1300 385 1298 428M1240 352L1216 322"],
+ [1158,490,.2,el(438,710,130,75)+"M308 710L308 885C330 970 550 970 568 885L568 710M312 830C380 890 445 868 447 958M447 887C500 887 548 862 568 828","M308 805C340 885 540 880 568 800"],
+ [1158,490,.2,el(1170,705,133,75)+el(1170,712,121,66)+"M1037 705L1037 885C1070 952 1270 952 1303 885L1303 705M1143 660L1158 660L1158 686L1143 686Z","M1060 724C1072 692 1105 676 1143 673M1174 673C1235 678 1270 700 1284 726M1174 660L1174 690"]];
+const STORE=[
+ [1158,490,.2,el(415,1445,148,82)+el(415,1445,133,70)+"M267 1445L267 1715C270 1740 285 1750 308 1757M563 1445L563 1715C558 1742 545 1752 525 1765M305 1425C300 1392 330 1385 330 1400L330 1450C340 1467 370 1467 400 1455C440 1425 500 1440 515 1480C520 1500 512 1508 495 1512M300 1432L300 1478M525 1515L360 1530C330 1532 305 1537 308 1555C320 1578 440 1570 525 1515L525 1765C460 1820 320 1832 308 1800L308 1555","M267 1610C280 1650 300 1696 330 1698C420 1695 520 1650 563 1610"],
+ [1158,490,.2,"M882 1450C882 1395 980 1385 1020 1395C1180 1410 1280 1500 1278 1580C1270 1640 1150 1660 1110 1610C1050 1530 980 1525 930 1505C895 1490 882 1470 882 1450ZM897 1450C900 1405 980 1398 1020 1407C1170 1422 1265 1505 1263 1578C1258 1625 1160 1640 1122 1603C1060 1515 980 1512 935 1492C905 1480 897 1465 897 1450ZM882 1450L882 1630C890 1690 960 1690 1010 1715C1070 1740 1090 1800 1150 1812C1200 1820 1270 1800 1278 1770L1278 1580",""]];
+const icon=([x,y,k,thin,bold])=>{const t=d=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(_,a,b)=>f(x+a*k)+" "+f(y+b*k));return pa(t(thin),'stroke-width="1.2"')+(bold?pa(t(bold),'stroke-width="3"'):"")};
 function side(){
  let s="";
  s+=pa("M1160 54V132Q1160 163 1191 163H1459")+["รูปแบบการวัดฝ่ายผลิต","ต้องการข้อมูลจากสายพานที่มีค่า","ความยาว ± ≤ 50 mm.","หรือ ความยาวสายพานน้อยกว่า 6 m.","หรือ ความยาวพิเศษที่ลูกค้าต้องการ","ใช้กับสายพานพันกลม"].map((t,i)=>tx(1311,69+i*18.6,t,15,{max:270,x:i==5?'text-decoration="underline"':""})).join("");
@@ -469,27 +478,17 @@ function side(){
  const X=[1160,1318,1459],Y=[226,374,491,604,720];
  s+=pa(`M1459 226H1191Q1160 226 1160 257V689Q1160 720 1191 720H1459`)+ln(1318,226,1318,720)+[374,491,604].map(y=>ln(1160,y,1459,y)).join("");
  const cap=[["วัดสายพานช่วงแนวราบ","แบบตัดสายพานวงกลม มาคลายวัด"],["วัดสายพานช่วงแนวราบ ด้านใน","หรือด้านนอก บนเครื่องไม่ติดโค้ง"],["วัดสายพานแนวราบ เป็นช่วงๆ","ไม่ติดส่วนโค้ง บนพื้นด้านใน"],["วัดสายพานแนวราบ เป็นช่วงๆ","ไม่ติดส่วนโค้ง บนพื้นด้านนอก"],["วัดสายพาน รอบนอก","แนวนอน"],["วัดสายพานแนวนอน","บนเครื่อง"],["วัดสายพาน รอบนอก","แนวตั้ง"],["วัดสายพาน รอบใน","แนวตั้ง"]];
- const B={H:1.25,R:.24,W:.8};
- const cyl=(cx,cy,inn)=>{const e=(y,r=27)=>`M${cx-r} ${y}A${r} ${r*.3} 0 0 0 ${cx+r} ${y}`;
-  return pa(`M${cx-27} ${cy-22}V${cy+22}A27 8 0 0 0 ${cx+27} ${cy+22}V${cy-22}`)+`<ellipse cx="${cx}" cy="${cy-22}" rx="27" ry="9"/>`+
-   (inn?`<ellipse cx="${cx}" cy="${cy-22}" rx="24" ry="7"/>`+pa(`M${cx-20} ${cy-21}A21 6 0 0 1 ${cx+20} ${cy-21}`,'stroke-width="3.4"')
-       :pa(e(cy+2),'stroke-width="3.4"')+pa(`M${cx+27} ${cy+2}l9 -5`,'stroke-width="3.4"'))};
  for(let i=0;i<8;i++){
   const c=i%2,r=i>>1,x=X[c],w=X[c+1]-x,y=Y[r],h=Y[r+1]-y,cx=x+w/2,dbl=i==1||i==5;
-  const top=dbl?42:18,b=dbl?[cx-w*.29,y+46,w*.58,h-82]:[cx-w*.34,y+top,w*.68,h-top-38];
-  if(i==0)s+=pa("M1202 303L1256 274L1302 298L1248 330Z")+pa("M1214 296L1262 322M1202 303v4L1248 334L1302 302v-4")+pa("M1229 289L1275 314",'stroke-width="3.4"');
-  else if(i<6)s+=band(b,{...B,line:["","top","in","top","full","full"][i],shaft:dbl});
-  else s+=cyl(cx,y+44,i==7);
-  s+=tx(cx,y+h-20,cap[i][0],12.5,{max:w-8})+tx(cx,y+h-6,cap[i][1],12.5,{max:w-8});
+  s+=icon(ICONS[i]);
+  s+=i===5?tx(cx,y+h-6,cap[i].join(" "),12.5,{max:w-8}):tx(cx,y+h-20,cap[i][0],12.5,{max:w-8})+tx(cx,y+h-6,cap[i][1],12.5,{max:w-8});
   const mx=x+(c?14:18);
   if(dbl)s+=mark(`q${i}a`,mx,y+14,0,"ใน")+mark(`q${i}b`,mx,y+35,0,"นอก")+mark(`r${i}a`,x+w-42,y+14,1,"ใน")+mark(`r${i}b`,x+w-42,y+35,1,"นอก");
   else{s+=mark(`q${i}`,mx,y+(r||c?14:32)); if(i)s+=mark(`r${i}`,x+w-16,y+14,1)}
  }
  s+=tx(1323,742,"วิธีการเก็บรักษา สายพาน",17,{x:'text-decoration="underline"'})+pa("M1160 870V781Q1160 750 1191 750H1459")+ln(1318,750,1318,870);
  // ม้วนทับ / ตั้งวงรี
- s+=`<ellipse cx="1242" cy="782" rx="30" ry="14"/><ellipse cx="1242" cy="782" rx="26" ry="11"/>`+pa("M1212 782V838A30 14 0 0 0 1272 838V782M1222 785C1230 770 1262 772 1258 785S1228 792 1232 783M1212 806A30 14 0 0 0 1272 806");
- const o="C1338 762 1364 764 1378 776S1416 784 1412 800S1376 814 1362 802S1338 796 1338 784Z";
- s+=pa("M1338 784"+o)+pa("M1342 784C1343 767 1363 768 1376 780S1411 788 1408 799S1378 810 1365 798S1342 795 1342 784Z")+pa("M1338 784V828C1338 840 1350 838 1362 846S1412 858 1412 844V800");
+ s+=STORE.map(icon).join("");
  for(const [id,x] of[["s1",1294],["s2",1436]]){const v=D.marks[id];
   s+=`<g class="tap" data-c="${id}"><circle cx="${x}" cy="852" r="8" fill="#fff"/><rect x="${x-18}" y="834" width="40" height="34" fill="#fff" fill-opacity="0" stroke="none"/>`+(v?pa(v=="✓"?`M${x-7} 849L${x-1} 858L${x+13} 838`:`M${x-8} 844L${x+8} 860M${x+8} 844L${x-8} 860`,'stroke="#1238b5" stroke-width="2.6"'):"")+"</g>"}
  return s;
@@ -683,6 +682,7 @@ $("fields").addEventListener("input",e=>{const i=e.target; if(i.type==="file")re
 $("fields").addEventListener("change",e=>{const x=e.target.files?.[0]; if(!x)return;
  const r=new FileReader;r.onload=()=>{D.logo=r.result;render()};r.readAsDataURL(x)});
 $("sheet").addEventListener("click",e=>{const g=e.target.closest(".tap"); if(!g)return; const {m,c}=g.dataset;
+ if(g.dataset.side){D.side=D.side==="วงรอบใน"?"วงรอบนอก":"วงรอบใน";form();render();return}
  if(m)D.marks[m]=!D.marks[m]; else D.marks[c]={"":"✓","✓":"✗","✗":""}[D.marks[c]||""]; render()});
 $("print").onclick=()=>print();
 function download(text,ext,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime}));
